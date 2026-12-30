@@ -175,7 +175,7 @@ partial class Bar
                 Math.Abs(p.Y - down.Y) < SystemParameters.MinimumVerticalDragDistance)
                 return;
             dragging = true;
-            button.Cursor = Cursors.SizeAll;
+            button.Cursor = Cursors.Arrow;
             button.Opacity = 0.75;
             beforeClick = Z;
             if (p.X < 0 || p.Y < 0 || p.X >= tasks.ActualWidth || p.Y >= tasks.ActualHeight)

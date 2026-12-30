@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.2 — 2026-12-30
+
+- Keep the normal arrow pointer while dragging window buttons, including between rows.
+
 ## 1.7.1 — 2026-12-30
 
 - QuickBar now follows Windows taskbar display settings automatically. Removed the display selector and retired saved overrides. A single taskbar shows all windows.
