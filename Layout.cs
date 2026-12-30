@@ -153,6 +153,7 @@ partial class Bar
         int inner = c.HeightForRows(rows) - 2 * Config.VerticalInset;
         startContent.Height = inner - 2;
         labels.Height = Math.Min(84, inner) - 2;
+        FitTray(inner);
     }
     static void CommitLayout()
     {

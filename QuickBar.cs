@@ -26,7 +26,6 @@ public partial class Config
     public bool ShortcutsOnTop;
     public string Color = "#161C27";
     public int LayoutVersion;
-    public bool ShowTray;
     public bool Locked, Progress = true;
     public string MenuTheme = "auto";
     public List<string> Links = new List<string>();
@@ -58,8 +57,8 @@ partial class Bar : Window
         public string type;
     }
     delegate bool Visit(H h, H p);
-    [DllImport("shell32")]
-    static extern H SHAppBarMessage(int m, ref AB a);
+    [DllImport("shell32", EntryPoint = "SHAppBarMessage")]
+    static extern H NativeAppBarMessage(int m, ref AB a);
     [DllImport("shell32", CharSet = CharSet.Unicode)]
     static extern H SHGetFileInfo(string path, int attr, out Info i, int size, int flags);
     [DllImport("user32")]
@@ -211,19 +210,26 @@ partial class Bar : Window
                     Rebuild();
                 else
                 {
-                    UpdateTray(false);
+                    UpdateTray();
                     RefreshWindows();
                 }
             };
             try
             {
                 Rebuild();
+                // Initial ABN_POSCHANGED messages can arrive after Show. Let
+                // Explorer finish sizing the AppBars before requesting icons.
+                app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(delegate {
+                    TrayHost.Start();
+                    UpdateTray();
+                }));
                 ObserveStart();
                 timer.Start();
                 app.Run();
             }
             finally
             {
+                TrayHost.Stop();
                 if (watcher != null)
                     watcher.Dispose();
                 Shell.Restore();
@@ -246,7 +252,7 @@ partial class Bar : Window
             b.Show();
             b.Place();
         }
-        UpdateTray(true);
+        UpdateTray();
         RefreshWindows();
     }
     Forms.Screen screen;
@@ -411,18 +417,26 @@ partial class Bar : Window
             if (registered)
             {
                 registered = false;
-                SHAppBarMessage(1, ref ab);
+                AppBarMessage(1);
             }
         };
         RefreshLinks();
     }
+    H AppBarMessage(int operation)
+    {
+        // AppBar position requests use shared memory with the first Shell_TrayWnd.
+        // Let shell32 talk directly to Explorer for the duration of that call.
+        TrayHost.YieldToExplorer(true);
+        try { return NativeAppBarMessage(operation, ref ab); }
+        finally { TrayHost.YieldToExplorer(false); }
+    }
     void Register()
     {
-        registered = SHAppBarMessage(0, ref ab) != Z;
+        registered = AppBarMessage(0) != Z;
     }
     H Hook(H h, int msg, H w, H l, ref bool handled)
     {
-        if (msg == restart)
+        if (msg == restart && !TrayHost.Announcing)
         {
             Register();
             Place();
@@ -452,15 +466,15 @@ partial class Bar : Window
         var r = screen.Bounds;
         int height = (int)Math.Round(c.HeightForRows(taskRows) * scale);
         ab.rect = new Rect { l = r.Left, r = r.Right, t = r.Bottom - height, b = r.Bottom };
-        SHAppBarMessage(2, ref ab);
-        ab.rect.t = (open ? ab.rect.b : r.Bottom) - height;
+        AppBarMessage(2);
+        ab.rect.t = r.Bottom - height;
         if (ab.rect.t >= ab.rect.b)
             ab.rect.t = ab.rect.b - 1;
-        SHAppBarMessage(3, ref ab);
+        AppBarMessage(3);
         var a = ab.rect;
         SetWindowPos(ab.hwnd, Z, a.l, a.t, a.r - a.l, height, 20);
         if (screen.Primary)
-            Shell.Cut(ab.hwnd, a.r - a.l, height, trayWidth);
+            TrayHost.Position(a.l, a.t, a.r - a.l, height);
         busy = false;
     }
 
@@ -777,7 +791,6 @@ partial class Bar : Window
         p.Children.Add(new TextBlock { Text = T("Color"), Margin = new Thickness(0, 12, 0, 5) });
         var color = new TextBox { Text = c.Color, Padding = new Thickness(5) };
         p.Children.Add(color);
-        var tray = Check(p, T("ShowTray"), c.ShowTray);
         var themes = new[] { "auto", "light", "dark" };
         p.Children.Add(new TextBlock { Text = T("MenuTheme"), Margin = new Thickness(0, 12, 0, 4) });
         var theme = new ComboBox { ItemsSource = new[] { T("Auto"), T("Light"), T("Dark") },
@@ -839,7 +852,6 @@ partial class Bar : Window
                 c.SetWindowRows((int)rows.Value);
                 c.Alpha = (int)alpha.Value;
                 c.Color = color.Text;
-                c.ShowTray = tray.IsChecked == true;
                 c.MenuTheme = themes[theme.SelectedIndex];
                 c.Progress = progress.IsChecked == true;
                 c.Locked = locked.IsChecked == true;

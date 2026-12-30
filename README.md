@@ -33,8 +33,10 @@ Right-click Start or an empty part of the bar to open **QuickBar 11 settings** o
 - **Window menu theme** follows the Windows system theme by default. Choose **Light** or **Dark** to override it. Some protected apps restrict access to their executable, which can disable **Open file location**.
 - Drag programs, files, folders or shortcuts from Explorer onto the shortcut row. Drag icons to reorder them and use the mouse wheel to scroll. Right-click an icon to open its target location or remove the shortcut. Removal sends the managed shortcut to the Recycle Bin and leaves its target intact.
 - Choose **Open shortcuts folder** to manage `.lnk`, `.url` and `.appref-ms` files in Explorer. Changes appear automatically.
-- Use the status buttons for sound, network, Bluetooth, notifications, calendar and settings. The arrow reveals the original Windows taskbar for 20 seconds. Click again to hide it sooner.
-- Adjust icon size, height, background color and opacity. You can also enable progress indicators, the Windows notification area and startup at sign-in.
+- QuickBar shows active notification icons directly, including icons Windows normally puts in overflow. As icons come and go or the bar changes height, the small icons rearrange into compact rows. There is no overflow arrow or setting to turn on.
+- Click, double-click or right-click an app icon to use the app's own actions. Sound and network open Windows quick settings. Right-click for their individual menus. Bluetooth and QuickBar settings remain available beside the icons.
+- The clock shows the time, weekday and date. The bell at the far right opens notifications. Right-click the bell for notification settings.
+- Adjust icon size, height, background color and opacity. You can also enable progress indicators and startup at sign-in.
 
 ![Light window menu](docs/images/window-menu-en.png) ![English shortcut menu with file location, removal and taskbar controls](docs/images/shortcuts.png)
 
@@ -80,7 +82,7 @@ While running, QuickBar requests left alignment for the Windows taskbar. The rec
 ## Known limitations
 
 - The bar stays at the bottom. Displays share a layout with margins limited to the space available. Mixed DPI, multiple monitors and exclusive full-screen games have limited testing.
-- Notification icons, Start alignment and taskbar visibility depend on Explorer and the Windows build. Windows controls overflow icons. Auto-hide may affect the result.
+- Tray integration depends on Explorer and the Windows build. Apps that do not register their icons again when QuickBar starts may need to be restarted. An elevated or protected app may block clicks. Run QuickBar as a standard user. Windows auto-hide can affect taskbar positioning.
 - Progress indicators require a visible progress bar exposed through Windows UI Automation. QuickBar samples one window every three seconds. You can disable this feature.
 - Explorer cannot drop files into an elevated QuickBar process. The shortcut folder must be writable by your account. Only add shortcuts you trust.
 - Windows dialogs, application titles and filenames follow their own language settings.
@@ -96,6 +98,8 @@ powershell -NoProfile -STA -ExecutionPolicy Bypass -File .\tests\Windows.ps1
 ```
 
 The build writes both executables and SHA-256 checksums to `dist`. Pass `-PortableOnly` to skip the installer or `-InnoCompiler` with the path to `ISCC.exe`. The checks cover languages, settings, display routing, button order and checksums. The last command briefly creates test windows and checks menu actions using a temporary shortcuts folder.
+
+For an interactive tray test, run `powershell -NoProfile -STA -ExecutionPolicy Bypass -File .\tests\Tray.ps1` with QuickBar running under the same account and privilege level. Leave the mouse idle. The test creates temporary icons, clicks them and restores the pointer. [See v1.8.0 test results](docs/testing-1.8.0.md).
 
 To contribute a translation, copy [Languages/en.txt](Languages/en.txt), preserve the keys and escaped line breaks, and register the language in [Localization.cs](Localization.cs), the settings selector in [QuickBar.cs](QuickBar.cs) and [setup.iss](setup.iss). The build embeds language files in the portable executable.
 

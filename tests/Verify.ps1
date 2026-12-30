@@ -84,11 +84,11 @@ if ($restored.WindowRows -ne 6 -or $restored.Height -ne 356 -or !$restored.Locke
 }
 # Ignore the old overrides even on upgrades from an explicit choice.
 foreach ($choice in 'all','primary','selected','windows') {
-    $legacy = "<Config><All>false</All><DisplayMode>$choice</DisplayMode><SelectedDisplays><string>B</string></SelectedDisplays><MenuTheme>dark</MenuTheme><Locked>true</Locked></Config>"
+    $legacy = "<Config><All>false</All><DisplayMode>$choice</DisplayMode><SelectedDisplays><string>B</string></SelectedDisplays><MenuTheme>dark</MenuTheme><ShowTray>true</ShowTray><Locked>true</Locked></Config>"
     $config = $serializer.Deserialize([IO.StringReader]::new($legacy))
     $writer = [IO.StringWriter]::new()
     $serializer.Serialize($writer, $config)
-    if ($writer.ToString() -match '<(All|DisplayMode|SelectedDisplays)\b' -or
+    if ($writer.ToString() -match '<(All|DisplayMode|SelectedDisplays|ShowTray)\b' -or
         $config.MenuTheme -ne 'dark' -or !$config.Locked) { throw 'Incorrect settings migration.' }
 }
 $planType = $assembly.GetType('DisplayPlan', $true)

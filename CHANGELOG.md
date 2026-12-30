@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.0 — 2026-12-30
+
+- Show active notification icons directly in QuickBar. Compact rows adjust to icon count and bar height on each display.
+- Route clicks, double-clicks and context menus to their original applications. Use Windows controls for quick settings and system menus.
+- Keep the time, weekday and date together, with notifications at the far right.
+- Remove the temporary Windows taskbar reveal, overflow arrow and optional native tray cutout. Restore the Windows taskbar on exit.
+
 ## 1.7.5 — 2026-12-30
 
 - Right-click a shortcut to rename it without changing its target or position.

@@ -82,6 +82,41 @@ try {
         }
         if (($positions | Sort-Object -Unique).Count -ne 3) { throw 'Window buttons overlap.' }
     }
+    $tray = $bar.GetField('icons',$instance).GetValue($sample)
+    $labels = $bar.GetField('labels',$instance).GetValue($sample)
+    $panel = $labels.Parent.Parent
+    if ($labels.Children.Count -ne 3 -or $panel.Children[2] -ne $labels.Parent -or
+        $panel.Children[3].ToolTip -ne $bar.GetMethod('T',$flags).Invoke($null,@('Notifications'))) {
+        throw 'Clock or notification button misplaced.'
+    }
+    foreach ($size in 16,44) {
+        $config.Size = $size
+        foreach ($count in 1,6,11,64,150) {
+            $tray.Children.Clear()
+            foreach ($index in 1..$count) { [void]$tray.Children.Add([Windows.Controls.Button]::new()) }
+            foreach ($rows in 1..6) {
+                $bar.GetMethod('DisplayRows',$instance).Invoke($sample,@($rows))
+                $height = ($rows+1)*[Math]::Max(28,$size+6)
+                $expectedRows = [Math]::Min($count,[int][Math]::Floor($height/22))
+                if ($tray.Rows -ne $expectedRows -or $tray.Columns -ne [Math]::Ceiling($count/$expectedRows) -or
+                    $tray.Height -gt $height) { throw "Tray layout for $size DIP, $rows rows, $count icons" }
+                $surface = $sample.Content
+                $surface.Measure([Windows.Size]::new(800, $height+6))
+                $surface.Arrange([Windows.Rect]::new(0,0,800,$height+6))
+                $surface.UpdateLayout()
+                foreach ($element in $tray.Children[0],$tray.Children[$count-1],$labels,$panel.Children[3]) {
+                    $r = $element.TransformToAncestor($surface).TransformBounds([Windows.Rect]::new($element.RenderSize))
+                    if ($r.Width -le 0 -or $r.Height -le 0 -or $r.Right -gt 800 -or $r.Bottom -gt $height+6) {
+                        throw "Clipped tray control $r at $size DIP, $rows rows, $count icons"
+                    }
+                }
+            }
+        }
+    }
+    $config.Size = 16
+    $bar.GetMethod('RefreshTray',$instance).Invoke($sample,$null)
+    $bar.GetMethod('DisplayRows',$instance).Invoke($sample,@(2))
+    Write-Output 'Passed compact tray layout, all bar heights, 1-150 icons, clock and notifications.'
     $bars.Remove($sample) | Out-Null
     $menuMethod = $bar.GetMethod('TaskMenu',$flags)
     foreach ($language in 'en','nb') {

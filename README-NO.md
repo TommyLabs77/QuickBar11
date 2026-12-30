@@ -34,8 +34,10 @@ Høyreklikk på Start eller en tom del av linjen for å åpne **QuickBar 11-inns
 - Dra programmer, filer, mapper eller snarveier fra Utforsker til snarveiraden. Dra ikoner for å endre rekkefølgen. Bruk musehjulet ved plassmangel.
 - Høyreklikk på et ikon for å åpne filplasseringen eller velg **Fjern snarvei**. Snarveien sendes til papirkurven. Originalen beholdes.
 - Velg **Åpne snarveimappe** for å håndtere `.lnk`, `.url` og `.appref-ms` i Utforsker. Endringer vises automatisk.
-- Bruk knappene til høyre for lyd, nettverk, Bluetooth, varsler, kalender og innstillinger. Pilen viser Windows-oppgavelinjen i 20 sekunder. Trykk på nytt for å skjule den tidligere.
-- Tilpass ikonstørrelse, høyde, bakgrunnsfarge og dekkevne. Du kan også slå på fremdriftsvisning, systemstatusikoner og oppstart ved pålogging.
+- QuickBar viser aktive systemstatusikoner direkte, også dem Windows vanligvis legger bak overløpspilen. De små ikonene fordeler seg på kompakte rader etter antall ikoner og høyden på linjen. Du trenger ikke slå på noe i innstillingene.
+- Klikk, dobbeltklikk eller høyreklikk på et programikon for å bruke programmets egne funksjoner. Lyd og nettverk åpner hurtiginnstillingene i Windows. Høyreklikk for å åpne de enkelte menyene. Du finner også Bluetooth og QuickBar-innstillinger ved ikonene.
+- Klokken viser klokkeslett, ukedag og dato. Bjellen ytterst til høyre åpner varsler. Høyreklikk på bjellen for å åpne varslingsinnstillingene.
+- Tilpass ikonstørrelse, høyde, bakgrunnsfarge og dekkevne. Du kan også slå på fremdriftsvisning og oppstart ved pålogging.
 
 ![Mørk vindusmeny](docs/images/window-menu-nb.png) ![Høyreklikkmenyen på engelsk med valg for snarveier og oppgavelinje](docs/images/shortcuts.png)
 
@@ -81,7 +83,7 @@ QuickBar ber Windows om venstrejustering mens programmet kjører. Hjelpeprogramm
 ## Kjente begrensninger
 
 - Linjen ligger nederst på skjermen. Flere skjermer deler oppsett, med avstander tilpasset tilgjengelig bredde. Flere skjermer, ulik skalering og spill i eksklusiv fullskjerm er i begrenset grad testet.
-- Systemstatusikoner, Start-justering og automatisk skjuling avhenger av Utforsker og Windows-versjonen. Windows bestemmer hvilke ikoner som ligger bak overløpspilen.
+- Systemstatusfeltet avhenger av Utforsker og Windows-versjonen. Programmer som ikke registrerer ikonet på nytt når QuickBar starter, kan trenge en omstart. Beskyttede programmer og programmer som kjører som administrator, kan blokkere klikk. Kjør QuickBar som vanlig bruker. Automatisk skjuling i Windows kan påvirke plasseringen.
 - Fremdrift krever et synlig felt som støtter Windows UI Automation. QuickBar undersøker ett vindu hvert tredje sekund. Funksjonen kan slås av.
 - Utforsker kan ikke slippe filer på QuickBar når programmet kjører som administrator. Brukerkontoen må ha skrivetilgang til snarveimappen. Legg bare til snarveier du stoler på.
 - Windows-dialoger, vindustitler og filnavn følger sine egne språkinnstillinger.
@@ -97,6 +99,8 @@ powershell -NoProfile -STA -ExecutionPolicy Bypass -File .\tests\Windows.ps1
 ```
 
 Bygget skriver begge EXE-filene og kontrollsummene til `dist`. Bruk `-PortableOnly` for bare den portable filen eller `-InnoCompiler` med stien til `ISCC.exe`. Testene kontrollerer språk, innstillinger, skjermfordeling, knapperekkefølge og kontrollsummer. Den siste kommandoen oppretter kortvarige testvinduer og tester menyvalg med en midlertidig snarveimappe.
+
+Test systemstatusfeltet med `powershell -NoProfile -STA -ExecutionPolicy Bypass -File .\tests\Tray.ps1` mens QuickBar kjører med samme konto og rettigheter. La musen stå i ro. Testen oppretter midlertidige ikoner, klikker på dem og flytter musepekeren tilbake. [Se testresultater for v1.8.0](docs/testing-1.8.0.md).
 
 Du kan legge til et språk ved å kopiere [Languages/en.txt](Languages/en.txt) og registrere språket i [Localization.cs](Localization.cs), språkvelgeren i [QuickBar.cs](QuickBar.cs) og [setup.iss](setup.iss). Behold nøklene og linjeskiftene. Språkfilene bygges inn i EXE-filen.
 
