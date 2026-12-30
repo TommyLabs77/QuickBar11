@@ -38,18 +38,51 @@ try {
     if ($bar.GetField('folder',$flags).GetValue($null) -ne $temp.FullName) { throw 'Test isolation failed.' }
     $one = New-Sample 'Window sample'
     $two = New-Sample 'Window sample' -cmd 7
+    $three = New-Sample 'Window sample' -owner $one
     $hidden = New-Sample 'Owner' -cmd 0
     $owned = New-Sample 'Main' -owner $hidden
     $untitled = New-Sample ''
     $tool = New-Sample 'Tool' -ex 0x80
     $forced = New-Sample 'Explicit' -ex 0x08040000 -owner $one
     $scan = $bar.GetMethod('ScanWindows',$flags).Invoke($null,@($true))
-    foreach ($h in $one,$two,$owned,$untitled,$forced) {
+    foreach ($h in $one,$two,$three,$owned,$untitled,$forced) {
         $entry = @($scan | Where-Object handle -eq $h)
         if ($entry.Count -ne 1 -or !$entry[0].title -or !$entry[0].monitor -or
             $entry[0].minimized -ne ($h -eq $two)) { throw "Unexpected result for $h" }
     }
     if ($scan.handle -contains $tool -or $scan.handle -contains $hidden) { throw 'Helper window leaked.' }
+    # Exercise the real WPF button grid without registering another desktop appbar.
+    $instance = [Reflection.BindingFlags]'NonPublic,Instance'
+    $config.WindowRows = 2
+    $config.Progress = $false
+    $config.Locked = $true
+    $bar.GetMethod('ApplyLanguage',$flags).Invoke($null,$null)
+    $screen = [Windows.Forms.Screen]::PrimaryScreen
+    $planType = $assembly.GetType('DisplayPlan',$true)
+    $plan = [Activator]::CreateInstance($planType, @([string[]]@($screen.DeviceName,'Other'),$screen.DeviceName,$false,2))
+    $bar.GetField('displays',$flags).SetValue($null,$plan)
+    $sample = $bar.GetConstructors($instance)[0].Invoke(@($screen))
+    $bars = $bar.GetField('bars',$flags).GetValue($null)
+    $bars.Add($sample)
+    $grid = $bar.GetField('tasks',$instance).GetValue($sample)
+    $views = $bar.GetField('windows',$instance).GetValue($sample)
+    $refresh = $bar.GetMethod('RefreshWindows',$flags)
+    foreach ($cmd in 8,7,9) {
+        [void][SampleWindows]::ShowWindow($three,$cmd)
+        $refresh.Invoke($null,$null)
+        if ($views[$three].state -eq 2 -xor ($cmd -eq 7)) { throw 'Incorrect minimize/restore state.' }
+        $grid.Measure([Windows.Size]::new(630,56))
+        $grid.Arrange([Windows.Rect]::new(0,0,630,56))
+        $grid.UpdateLayout()
+        $positions = foreach ($h in $one,$two,$three) {
+            $button = $views[$h].button
+            if (!$button -or !$grid.Children.Contains($button) -or $button.ActualWidth -le 0 -or
+                $button.ActualHeight -le 0 -or $button.ToolTip -ne 'Window sample') { throw 'Missing window button.' }
+            "$([Windows.Controls.Grid]::GetRow($button)),$([Windows.Controls.Grid]::GetColumn($button))"
+        }
+        if (($positions | Sort-Object -Unique).Count -ne 3) { throw 'Window buttons overlap.' }
+    }
+    $bars.Remove($sample) | Out-Null
     $menuMethod = $bar.GetMethod('TaskMenu',$flags)
     foreach ($language in 'en','nb') {
         $config.Language = $language
@@ -58,10 +91,10 @@ try {
             $config.MenuTheme = if ($light) { 'light' } else { 'dark' }
             if ($bar.GetMethod('LightMenu',$flags).Invoke($null,$null) -ne $light) { throw 'Wrong theme.' }
             $menu = $menuMethod.Invoke($null,@($two,'Window sample',$light,$false))
-            if ($menu.Items.Count -ne 5 -or !$menu.Items[1].IsEnabled -or !$menu.Items[2].IsEnabled -or
-                $menu.Items[3] -isnot [Windows.Controls.Separator]) { throw 'Missing task commands.' }
-            foreach ($i in 1,2,4) {
-                $key = @('','Pin','OpenLocation','','Close')[$i]
+            if ($menu.Items.Count -ne 4 -or !$menu.Items[1].IsEnabled -or
+                $menu.Items[2] -isnot [Windows.Controls.Separator]) { throw 'Missing task commands.' }
+            foreach ($i in 1,3) {
+                $key = @('','OpenLocation','','Close')[$i]
                 $name = [Windows.Automation.AutomationProperties]::GetName($menu.Items[$i])
                 if ($name -cne $bar.GetMethod('T',$flags).Invoke($null,@($key))) { throw "Wrong $key label" }
             }
@@ -72,27 +105,28 @@ try {
         }
     }
     $extended = $menuMethod.Invoke($null,@($one,'Window sample',$false,$true))
-    if ($extended.Items.Count -ne 9) { throw 'Extended commands missing.' }
-    Invoke-CommandItem $menu.Items[1]
-    Invoke-CommandItem $menu.Items[1]
-    if ($config.Links.Count -ne 1 -or (Get-ChildItem -LiteralPath $temp.FullName -Filter '*.lnk' | Measure-Object).Count -ne 1) {
-        throw 'Pinning failed or duplicated a shortcut.'
-    }
+    if ($extended.Items.Count -ne 8) { throw 'Extended commands missing.' }
+    $add = $bar.GetMethod('AddLinks',$flags)
+    $source = [string[]]@((Get-Process -Id $PID).Path)
+    $add.Invoke($null,@($source,0))
+    $add.Invoke($null,@($source,0))
+    if ($config.Links.Count -ne 1) { throw 'Duplicate shortcut.' }
     $path = $bar.GetMethod('ResolveTarget',$flags).Invoke($null,@($config.Links[0]))
     if ($path -ne (Get-Process -Id $PID).Path) { throw 'Incorrect shortcut target.' }
     $package = 'Example_1234567890123!App'
-    $store = $bar.GetMethod('StoreLink',$flags)
-    $link = $store.Invoke($null,@($path,$package))
-    if ($link -eq $config.Links[0] -or $link -ne $store.Invoke($null,@($path,$package)) -or
-        $bar.GetMethod('ResolveTarget',$flags).Invoke($null,@($link)) -ne $path) { throw 'Package location failed.' }
+    # Keep file-location support for shortcuts created by 1.7.0.
+    $link = [string](Join-Path $temp.FullName 'legacy.lnk')
     $shell = New-Object -ComObject WScript.Shell
     $shortcut = $shell.CreateShortcut($link)
-    if ($shortcut.Arguments -ne "shell:AppsFolder\$package" -or
-        $shortcut.TargetPath -ne "$env:windir\explorer.exe") { throw 'Incorrect packaged app launch.' }
-    Invoke-CommandItem $menu.Items[4]
+    $shortcut.TargetPath = "$env:windir\explorer.exe"
+    $shortcut.Arguments = "shell:AppsFolder\$package"
+    $shortcut.IconLocation = "$path,0"
+    $shortcut.Save()
+    if ($bar.GetMethod('ResolveTarget',$flags).Invoke($null,@($link)) -ne $path) { throw 'Package location failed.' }
+    Invoke-CommandItem $menu.Items[3]
     [Windows.Forms.Application]::DoEvents()
-    if ([SampleWindows]::IsWindow($two) -or ![SampleWindows]::IsWindow($one)) { throw 'Wrong close target.' }
-    Write-Output 'Passed native window discovery, duplicate titles, minimized state, menu layout, pin and close.'
+    if ([SampleWindows]::IsWindow($two) -or ![SampleWindows]::IsWindow($one) -or ![SampleWindows]::IsWindow($three)) { throw 'Wrong close target.' }
+    Write-Output 'Passed native window discovery, three distinct buttons with matching titles, minimized state, menu layout, shortcuts and close.'
 } finally {
     foreach ($handle in $created) { [void][SampleWindows]::DestroyWindow($handle) }
     foreach ($file in Get-ChildItem -LiteralPath $temp.FullName -File) { Remove-Item -LiteralPath $file.FullName }

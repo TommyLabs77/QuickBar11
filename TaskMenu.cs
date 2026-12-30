@@ -18,24 +18,17 @@ partial class Bar
     static extern bool QueryFullProcessImageName(H process, int flags, StringBuilder path, ref int length);
     [DllImport("kernel32")]
     static extern bool CloseHandle(H h);
-    [DllImport("kernel32", CharSet = CharSet.Unicode, ExactSpelling = true)]
-    static extern int GetApplicationUserModelId(H process, ref int length, StringBuilder id);
     [DllImport("user32")]
     static extern bool EnumChildWindows(H parent, Visit callback, H param);
 
-    static string ProcessPath(int pid, out string appId)
+    static string ProcessPath(int pid)
     {
-        appId = null;
         H process = OpenProcess(0x1000, false, pid); // PROCESS_QUERY_LIMITED_INFORMATION
         if (process == Z)
             return null;
         try
         {
-            int length = 256;
-            var id = new StringBuilder(length);
-            if (GetApplicationUserModelId(process, ref length, id) == 0 && id.ToString().Contains("!"))
-                appId = id.ToString();
-            length = 32768;
+            int length = 32768;
             var path = new StringBuilder(length);
             return QueryFullProcessImageName(process, 0, path, ref length) ? path.ToString() : null;
         }
@@ -45,31 +38,28 @@ partial class Bar
         }
     }
 
-    static string ProgramPath(H h, out string appId)
+    static string ProgramPath(H h)
     {
         int pid;
         GetWindowThreadProcessId(h, out pid);
-        string path = ProcessPath(pid, out appId);
+        string path = ProcessPath(pid);
         if (!names.Equals(Path.GetFileName(path), "ApplicationFrameHost.exe"))
             return path;
         // The frame belongs to Windows. Resolve its hosted app instead.
         path = null;
-        string hostedId = null;
         EnumChildWindows(h, delegate(H child, H unused) {
             int appPid;
             GetWindowThreadProcessId(child, out appPid);
             if (appPid != pid)
-                path = ProcessPath(appPid, out hostedId);
+                path = ProcessPath(appPid);
             return path == null;
         }, Z);
-        appId = hostedId;
         return path;
     }
 
     static string ProgramName(H h)
     {
-        string id;
-        return Path.GetFileNameWithoutExtension(ProgramPath(h, out id));
+        return Path.GetFileNameWithoutExtension(ProgramPath(h));
     }
 
     static string MenuLabel(string path, string fallback)
@@ -165,8 +155,7 @@ partial class Bar
             menu.Items.Add(item);
         };
 
-        string appId;
-        string path = ProgramPath(h, out appId);
+        string path = ProgramPath(h);
         command(MenuLabel(path, title), null, () => Activate(h));
         if (extended)
         {
@@ -176,8 +165,6 @@ partial class Bar
             command(T("Restore"), "\uE923", () => RequestWindowCommand(h, SC_RESTORE));
         }
         bool available = path != null && File.Exists(path);
-        command(T("Pin"), "\uE718", available || (path != null && appId != null)
-            ? (Action)(() => AddLinks(new[] { path }, c.Links.Count, appId)) : null);
         command(T("OpenLocation"), "\uE8B7", available ? (Action)(() => OpenFileLocation(path)) : null);
         var line = new FrameworkElementFactory(typeof(Border));
         line.SetValue(Border.BackgroundProperty, border);

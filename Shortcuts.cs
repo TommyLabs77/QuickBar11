@@ -87,26 +87,17 @@ partial class Bar
         }
     }
     const string appsFolder = @"shell:AppsFolder\";
-    static bool ProgramLink(string path, string target, bool create, string appId)
+    static bool ProgramLink(string path, string target, bool create)
     {
-        // Packaged programs need shell activation. Their versioned executables can move during updates.
-        string exe = appId == null ? target : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),
-                                                           "explorer.exe");
-        string args = appId == null ? "" : appsFolder + appId;
         return WithShortcut<bool>(path, link =>
                                         {
                                             // Shell-generated tracking data can differ even for identical
                                             // targets.
                                             if (!create)
-                                                return names.Equals((string)link.TargetPath, exe) &&
-                                                       names.Equals((string)link.Arguments ?? "", args);
-                                            link.TargetPath = exe;
-                                            if (appId != null)
-                                            {
-                                                link.Arguments = args;
-                                                link.IconLocation = target + ",0";
-                                            }
-                                            else if (File.Exists(target))
+                                                return names.Equals((string)link.TargetPath, target) &&
+                                                       string.IsNullOrEmpty((string)link.Arguments);
+                                            link.TargetPath = target;
+                                            if (File.Exists(target))
                                                 link.WorkingDirectory = Path.GetDirectoryName(target);
                                             link.Save();
                                             return true;
@@ -195,7 +186,7 @@ partial class Bar
             return true;
         }
     }
-    static string StoreLink(string source, string appId = null)
+    static string StoreLink(string source)
     {
         source = Path.GetFullPath(source);
         if (Managed(source) && File.Exists(source))
@@ -220,11 +211,11 @@ partial class Bar
                 if (!File.Exists(path))
                 {
                     if (!copy)
-                        ProgramLink(tmp, source, true, appId);
+                        ProgramLink(tmp, source, true);
                     File.Move(tmp, path);
                     return path;
                 }
-                if (copy ? SameFile(tmp, path) : ProgramLink(path, source, false, appId))
+                if (copy ? SameFile(tmp, path) : ProgramLink(path, source, false))
                     return path;
             }
         }
@@ -237,14 +228,14 @@ partial class Bar
             }
         }
     }
-    static void AddLinks(IEnumerable<string> sources, int index, string appId = null)
+    static void AddLinks(IEnumerable<string> sources, int index)
     {
         var errors = new List<string>();
         foreach (var source in sources)
         {
             try
             {
-                string path = StoreLink(source, appId);
+                string path = StoreLink(source);
                 if (!c.Links.Contains(path, names))
                     c.Links.Insert(index++, path);
             }

@@ -93,14 +93,20 @@ partial class Bar
     static bool TaskCandidate(int style, int ex, bool owned, bool visibleOwner, bool titled, bool minimized)
     {
         const int Child = 0x40000000, Caption = 0x00C00000, SystemMenu = 0x80000;
+        const int MinimizeBox = 0x20000, MaximizeBox = 0x10000, ThickFrame = 0x40000;
         const int AppWindow = 0x40000, ToolWindow = 0x80, NoActivate = 0x08000000;
         if ((style & Child) != 0)
             return false;
         if ((ex & AppWindow) != 0)
             return true;
-        if ((ex & (ToolWindow | NoActivate)) != 0 || visibleOwner)
+        if ((ex & (ToolWindow | NoActivate)) != 0)
             return false;
         bool framed = (style & Caption) == Caption || (style & SystemMenu) != 0;
+        // A document can have a visible owner and still be independently minimizable.
+        // Keep separate buttons for those HWNDs without adding ordinary modal dialogs.
+        if (visibleOwner)
+            return minimized || (framed && ((style & MinimizeBox) != 0 ||
+                                  (style & (MaximizeBox | ThickFrame)) == (MaximizeBox | ThickFrame)));
         // Some apps use an invisible owner for their main window. Exclude transient popups.
         if (owned)
             return minimized || (framed && titled);

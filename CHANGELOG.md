@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.1 — 2026-12-30
+
+- QuickBar now follows Windows taskbar display settings automatically. Removed the display selector and retired saved overrides. A single taskbar shows all windows.
+- Fixed a filter that hid independently minimizable windows owned by another visible window. QuickBar keeps one button per window even when Windows combines buttons.
+- Removed **Pin to taskbar** from the window menu. Existing shortcuts and drag-and-drop remain available.
+- Verified three same-title windows from one process on the installed bar. See [test results and remaining physical display checks](docs/testing-1.7.1.md).
+
 ## 1.7.0 — 2026-12-30
 
 - Follow Windows taskbar and window-button settings or choose the main display, all displays or selected displays. A single QuickBar always includes windows from every display.

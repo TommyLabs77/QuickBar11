@@ -27,7 +27,8 @@ public partial class Config
     public string Color = "#161C27";
     public int LayoutVersion;
     public bool ShowTray;
-    public bool Locked, All = true, Progress = true;
+    public bool Locked, Progress = true;
+    public string MenuTheme = "auto";
     public List<string> Links = new List<string>();
 }
 partial class Bar : Window
@@ -178,7 +179,6 @@ partial class Bar : Window
                     c.Size = 16;
             }
             c.InitializeRows();
-            c.InitializeDisplays();
             try
             {
                 if (!prepare)
@@ -739,7 +739,13 @@ partial class Bar : Window
         var color = new TextBox { Text = c.Color, Padding = new Thickness(5) };
         p.Children.Add(color);
         var tray = Check(p, T("ShowTray"), c.ShowTray);
-        var saveDisplays = DisplaySettings(p);
+        var themes = new[] { "auto", "light", "dark" };
+        p.Children.Add(new TextBlock { Text = T("MenuTheme"), Margin = new Thickness(0, 12, 0, 4) });
+        var theme = new ComboBox { ItemsSource = new[] { T("Auto"), T("Light"), T("Dark") },
+                                   SelectedIndex = Math.Max(0, Array.IndexOf(themes, c.MenuTheme)),
+                                   Padding = new Thickness(5) };
+        AutomationProperties.SetName(theme, T("MenuTheme"));
+        p.Children.Add(theme);
         var progress = Check(p, T("Progress"), c.Progress);
         var locked = Check(p, T("LockLayout"), c.Locked);
         locked.ToolTip = T("LockHint");
@@ -779,8 +785,6 @@ partial class Bar : Window
                 MessageBox.Show(T("InvalidColor"));
                 return;
             }
-            if (!saveDisplays())
-                return;
             try
             {
                 using (var key = Registry.CurrentUser.CreateSubKey(runKey))
@@ -797,6 +801,7 @@ partial class Bar : Window
                 c.Alpha = (int)alpha.Value;
                 c.Color = color.Text;
                 c.ShowTray = tray.IsChecked == true;
+                c.MenuTheme = themes[theme.SelectedIndex];
                 c.Progress = progress.IsChecked == true;
                 c.Locked = locked.IsChecked == true;
                 Save();

@@ -29,25 +29,26 @@ Høyreklikk på Start eller en tom del av linjen for å åpne **QuickBar 11-inns
 - Klikk på knappen til det aktive vinduet for å minimere det. Klikk igjen for å hente det tilbake. Dette fungerer også når PowerShell kjører som administrator og QuickBar har vanlige brukerrettigheter. Høyreklikk for flere valg.
 - Dra en vindusknapp over en annen for å endre rekkefølgen. Hvis Brave står først og Paint står etterpå, kan du dra Paint til venstre over Brave. Du kan også dra knappen ned på en tom rad. Rekkefølgen beholdes når du bytter vindu, minimerer eller endrer innstillingene, så lenge vinduene og QuickBar er åpne.
 - Hvert vindu har sin egen knapp, også når flere vinduer har samme tittel. Radene fylles normalt fra venstre mot høyre. Knappene blir smalere når alle radene er fulle.
-- Høyreklikk på en vindusknapp og velg **Fest til oppgavelinjen** for å legge programmet på snarveiraden i QuickBar. **Åpne filplassering** markerer programfilen i Utforsker. **Lukk vindu** lukker bare dette vinduet. Klikk på programnavnet for å vise vinduet. **Skift + høyreklikk** gir også tilgang til Aktiver, Minimer, Maksimer og Gjenopprett.
-- **Tema for vindusmenyen** følger systemtemaet i Windows som standard. Du kan også velge **Lyst** eller **Mørkt**. Noen beskyttede apper begrenser tilgang til programfilen. Da kan festing eller filplassering være utilgjengelig.
+- Høyreklikk på en vindusknapp for å se menyen. **Åpne filplassering** markerer programfilen i Utforsker. **Lukk vindu** lukker bare dette vinduet. Klikk på programnavnet for å vise vinduet. **Skift + høyreklikk** gir også tilgang til Aktiver, Minimer, Maksimer og Gjenopprett.
+- **Tema for vindusmenyen** følger systemtemaet i Windows som standard. Du kan også velge **Lyst** eller **Mørkt**. Noen beskyttede apper begrenser tilgang til programfilen. Da kan **Åpne filplassering** være utilgjengelig.
 - Dra programmer, filer, mapper eller snarveier fra Utforsker til snarveiraden. Dra ikoner for å endre rekkefølgen. Bruk musehjulet ved plassmangel.
 - Høyreklikk på et ikon for å åpne filplasseringen eller velg **Fjern snarvei**. Snarveien sendes til papirkurven. Originalen beholdes.
 - Velg **Åpne snarveimappe** for å håndtere `.lnk`, `.url` og `.appref-ms` i Utforsker. Endringer vises automatisk.
 - Bruk knappene til høyre for lyd, nettverk, Bluetooth, varsler, kalender og innstillinger. Pilen viser Windows-oppgavelinjen i 20 sekunder. Trykk på nytt for å skjule den tidligere.
-- Tilpass ikonstørrelse, høyde, bakgrunnsfarge og dekkevne. Du kan også slå på flere skjermer, fremdriftsvisning, systemstatusikoner og oppstart ved pålogging.
+- Tilpass ikonstørrelse, høyde, bakgrunnsfarge og dekkevne. Du kan også slå på fremdriftsvisning, systemstatusikoner og oppstart ved pålogging.
 
 ![Mørk vindusmeny](docs/images/window-menu-nb.png) ![Høyreklikkmenyen på engelsk med valg for snarveier og oppgavelinje](docs/images/shortcuts.png)
 
+QuickBar har én knapp per åpent vindu, uansett om Windows kombinerer knapper for samme program. Tre separate nettleservinduer gir tre knapper. Faner inne i ett nettleservindu deler én knapp.
+
 ## Flere skjermer
 
-Velg **Innstillinger → Vis QuickBar på → Kun hovedskjermen** for å samle alle vinduene på én linje. Dette gjelder også minimerte vinduer og vinduer på andre skjermer.
+QuickBar følger automatisk Windows-innstillingene for oppgavelinjen. Endringer i Windows trer i kraft mens QuickBar kjører. Tidligere skjermvalg i QuickBar overstyrer ikke lenger Windows.
 
-- **Følg Windows-innstillingene for oppgavelinjen** er standard. QuickBar følger Windows når du endrer hvilke skjermer som har oppgavelinje og hvor vindusknappene vises. Windows kan vise knappene på alle oppgavelinjer, på hovedskjermen og skjermen med vinduet, eller bare på skjermen med vinduet.
-- **Vis på alle skjermer** gir hver skjerm en egen linje med sine vinduer. Med **Valgte skjermer** krysser du av for skjermer etter nummer og oppløsning. Vinduer på de øvrige skjermene vises på hovedskjermen eller på første valgte skjerm dersom hovedskjermen er utelatt.
-- Én enkelt linje viser alltid alle vinduer. Hvis alle valgte skjermer kobles fra, bruker QuickBar hovedskjermen midlertidig. Kontroller valget hvis Windows endrer skjermnumrene.
+- Når Windows bare viser oppgavelinjen på hovedskjermen, viser QuickBar alle vinduer der, også minimerte vinduer fra andre skjermer.
+- Når Windows viser oppgavelinjen på alle skjermer, følger QuickBar også valget for hvor knappene skal vises. Det kan være på alle skjermer, på hovedskjermen og skjermen med vinduet, eller bare på skjermen med vinduet.
 
-Hvis du tidligere valgte bare hovedskjermen, beholder du dette valget ved oppdatering. Den gamle standarden med alle skjermer blir til **Følg Windows-innstillingene for oppgavelinjen**. Velg **Vis på alle skjermer** for å få samme fordeling som før. Se [teststatus for flere skjermer](docs/testing-1.7.0.md).
+[Se teststatus for flere skjermer](docs/testing-1.7.1.md).
 
 ## Tilpass og lås oppsettet
 

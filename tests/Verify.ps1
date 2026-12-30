@@ -82,50 +82,54 @@ $init.Invoke($restored, $null)
 if ($restored.WindowRows -ne 6 -or $restored.Height -ne 356 -or !$restored.Locked) {
     throw 'Saved row count or lock state was lost.'
 }
-$initDisplays = $config.GetType().GetMethod('InitializeDisplays', $instance)
-$initDisplays.Invoke($config, $null)
-if ($config.DisplayMode -ne 'windows') { throw 'Expected Windows defaults.' }
-$config.DisplayMode = ''
-$config.All = $false
-$initDisplays.Invoke($config, $null)
-if ($config.DisplayMode -ne 'primary') { throw 'Lost legacy primary-only choice.' }
-$config.SelectedDisplays.Add('B')
-$config.SelectedDisplays.Add('C')
-$config.MenuTheme = 'dark'
-$config.DisplayMode = 'selected'
-$writer = [IO.StringWriter]::new()
-$serializer.Serialize($writer, $config)
-$config = $serializer.Deserialize([IO.StringReader]::new($writer.ToString()))
-if ($config.MenuTheme -ne 'dark' -or ($config.SelectedDisplays -join '') -ne 'BC' -or
-    $config.DisplayMode -ne 'selected') { throw 'Display or theme settings lost.' }
-
+# Ignore the old overrides even on upgrades from an explicit choice.
+foreach ($choice in 'all','primary','selected','windows') {
+    $legacy = "<Config><All>false</All><DisplayMode>$choice</DisplayMode><SelectedDisplays><string>B</string></SelectedDisplays><MenuTheme>dark</MenuTheme><Locked>true</Locked></Config>"
+    $config = $serializer.Deserialize([IO.StringReader]::new($legacy))
+    $writer = [IO.StringWriter]::new()
+    $serializer.Serialize($writer, $config)
+    if ($writer.ToString() -match '<(All|DisplayMode|SelectedDisplays)\b' -or
+        $config.MenuTheme -ne 'dark' -or !$config.Locked) { throw 'Incorrect settings migration.' }
+}
 $planType = $assembly.GetType('DisplayPlan', $true)
-function Test-Displays($choice, $enabled, $mode, $expected, [string[]]$screens = @('B','A','C')) {
-    $config.DisplayMode = $choice
-    $plan = [Activator]::CreateInstance($planType, @($config, $screens, 'A', $enabled, $mode))
+function Test-Displays($enabled, $mode, $expected, [string[]]$screens = @('B','A','C')) {
+    $plan = [Activator]::CreateInstance($planType, @($screens, 'A', $enabled, $mode))
     $actual = foreach ($target in $plan.Targets) {
         $shown = foreach ($source in $screens) {
             if ($plan.Shows($target, $source)) { $source }
         }
         "$target=$($shown -join '')"
     }
-    if (($actual -join ' ') -ne $expected) { throw "Routing $choice/$enabled/$mode gave $actual" }
+    if (($actual -join ' ') -ne $expected) { throw "Routing $enabled/$mode gave $actual" }
+    return $plan
 }
 foreach ($mode in 0,1,2) {
-    Test-Displays 'primary' $true $mode 'A=BAC'
-    Test-Displays 'windows' $false $mode 'A=BAC'
+    $main = Test-Displays $false $mode 'A=BAC'
+    $one = Test-Displays $true $mode 'A=A' @('A')
+    if (!$main.Shows('A',$null) -or !$one.Shows('A',$null)) { throw 'Single bar lost a window.' }
 }
-Test-Displays 'windows' $true 0 'B=BAC A=BAC C=BAC'
-Test-Displays 'windows' $true 1 'B=B A=BAC C=C'
-Test-Displays 'windows' $true 2 'B=B A=A C=C'
-Test-Displays 'all' $false 0 'B=B A=A C=C'
-Test-Displays 'selected' $true 0 'B=BA C=C'
-Test-Displays 'selected' $true 0 'A=AD' @('A','D')
-$config.SelectedDisplays.Clear()
-$config.SelectedDisplays.Add('A')
-Test-Displays 'selected' $true 2 'A=BAC'
-$config.SelectedDisplays.Add('C')
-Test-Displays 'selected' $true 2 'A=BA C=C'
+$every = Test-Displays $true 0 'B=BAC A=BAC C=BAC'
+$both = Test-Displays $true 1 'B=B A=BAC C=C'
+$local = Test-Displays $true 2 'B=B A=A C=C'
+if ($main.SameAs($every) -or $every.SameAs($both) -or $both.SameAs($local) -or
+    $local.SameAs($main) -or !$main.SameAs($one)) { throw 'Live taskbar changes were missed.' }
+if (!$local.Shows('A','disconnected')) { throw 'Missing window on disconnected monitor.' }
+
+# Simulate live changes in Explorer without changing the user's registry or taskbar.
+$values = @{}
+$readWindows = [Func[string,int,int]]{
+    param($key,$fallback)
+    if ($values.ContainsKey($key)) { return $values[$key] }
+    return $fallback
+}
+$secondary = [Func[bool]]{ return $true }
+$readPlan = $planType.GetMethod('FromWindows')
+foreach ($state in @(@(-1,0,$every),@(0,2,$main),@(1,2,$local),@(1,1,$both),@(1,0,$every),@(0,0,$main))) {
+    $values.MMTaskbarEnabled = $state[0]
+    $values.MMTaskbarMode = $state[1]
+    $actual = $readPlan.Invoke($null,@([string[]]@('B','A','C'),'A',$readWindows,$secondary))
+    if (!$actual.SameAs($state[2])) { throw "Windows taskbar change failed: $state" }
+}
 
 $order = [Activator]::CreateInstance($assembly.GetType('TaskOrder', $true))
 $alive = [Func[IntPtr,bool]]{ param($handle) $true }
@@ -159,6 +163,8 @@ foreach ($case in @(
     @(0,0,$false,$false,$true,$false,$true),
     @(0,0,$false,$false,$false,$true,$true),
     @(0xC00000,0,$true,$false,$true,$false,$true),
+    @(0xCF0000,0,$true,$true,$true,$false,$true),
+    @(0xC80000,0,$true,$true,$true,$false,$false),
     @(0xC00000,0,$false,$false,$false,$false,$true),
     @(0,0x08040000,$true,$true,$true,$false,$true),
     @(0,0x80,$false,$false,$true,$false,$false),

@@ -29,24 +29,25 @@ Right-click Start or an empty part of the bar to open **QuickBar 11 settings** o
 - Click the active window's button to minimize it. Click again to restore it. This also works for PowerShell running as administrator while QuickBar runs with standard permissions. Right-click for more window commands.
 - Drag a window button over another to change their order. Drag down into an empty row to start using it. The order survives activation, minimization and settings changes while the windows and QuickBar stay open. Each window has its own button, even if two titles match.
 - Rows normally fill from left to right. Buttons narrow when all rows fill up.
-- Right-click a window and choose **Pin to taskbar** to put its app on the QuickBar shortcut row. **Open file location** selects the program in Explorer. **Close window** closes only that window. Click the program name to activate it. **Shift + right-click** also offers activate, minimize, maximize and restore.
-- **Window menu theme** follows the Windows system theme by default. Choose **Light** or **Dark** to override it. Some protected apps restrict access to their executable, which can disable pinning or file location.
+- Right-click a window button to open its menu. **Open file location** selects the program in Explorer. **Close window** closes only that window. Click the program name to activate it. **Shift + right-click** also offers activate, minimize, maximize and restore.
+- **Window menu theme** follows the Windows system theme by default. Choose **Light** or **Dark** to override it. Some protected apps restrict access to their executable, which can disable **Open file location**.
 - Drag programs, files, folders or shortcuts from Explorer onto the shortcut row. Drag icons to reorder them and use the mouse wheel to scroll. Right-click an icon to open its target location or remove the shortcut. Removal sends the managed shortcut to the Recycle Bin and leaves its target intact.
 - Choose **Open shortcuts folder** to manage `.lnk`, `.url` and `.appref-ms` files in Explorer. Changes appear automatically.
 - Use the status buttons for sound, network, Bluetooth, notifications, calendar and settings. The arrow reveals the original Windows taskbar for 20 seconds. Click again to hide it sooner.
-- Adjust icon size, height, background color and opacity. You can also enable multiple displays, progress indicators, the Windows notification area and startup at sign-in.
+- Adjust icon size, height, background color and opacity. You can also enable progress indicators, the Windows notification area and startup at sign-in.
 
 ![Light window menu](docs/images/window-menu-en.png) ![English shortcut menu with file location, removal and taskbar controls](docs/images/shortcuts.png)
 
+QuickBar keeps a separate button for each open window regardless of the Windows button combining preference. Three separate browser windows have three buttons. Tabs inside one browser window share a button.
+
 ## Multiple displays
 
-In **Settings → Show QuickBar on**, choose **Main display only** to see all windows on one bar, including minimized windows and windows on other monitors.
+QuickBar follows Windows taskbar settings automatically while running. Earlier QuickBar display choices no longer override Windows.
 
-- **Follow Windows taskbar settings** is the default. QuickBar follows changes to the Windows taskbar display setting and the three window-button modes. They show buttons on every bar, on the main bar plus the window's display, or only on the window's display.
-- **Show on all displays** places a bar on each display with its own windows. **Selected displays** lets you check individual displays by number and resolution. Windows on excluded displays appear on the main bar or the first selected bar if the main display is excluded.
-- A single bar always shows all windows. If no selected display is connected, QuickBar temporarily uses the main display. Check the selection again if Windows renumbers your displays.
+- When Windows shows the taskbar only on the main display, QuickBar brings all window buttons there, including windows minimized on other displays.
+- With taskbars on all displays, QuickBar follows the Windows button placement setting. Buttons appear on all displays, on the main display plus the window's display, or only on the window's display.
 
-Upgrading preserves a previous main-only choice. The old default of showing all displays becomes **Follow Windows taskbar settings**. Choose **Show on all displays** to keep the previous per-display behavior. See [multi-display test coverage](docs/testing-1.7.0.md).
+[See multi-display test coverage](docs/testing-1.7.1.md).
 
 ## Adjust and lock the layout
 
