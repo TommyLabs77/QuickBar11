@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.3 — 2026-12-30
+
+- Removed hover tooltips from shortcut icons. Screen readers can still identify each shortcut.
+
 ## 1.7.2 — 2026-12-30
 
 - Keep the normal arrow pointer while dragging window buttons, including between rows.

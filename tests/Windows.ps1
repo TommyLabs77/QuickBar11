@@ -111,6 +111,11 @@ try {
     $add.Invoke($null,@($source,0))
     $add.Invoke($null,@($source,0))
     if ($config.Links.Count -ne 1) { throw 'Duplicate shortcut.' }
+    $bar.GetMethod('RefreshLinks',$instance).Invoke($sample,$null)
+    $icon = $bar.GetField('links',$instance).GetValue($sample).Children[0]
+    if ($null -ne $icon.ToolTip -or
+        [Windows.Automation.AutomationProperties]::GetName($icon) -cne [IO.Path]::GetFileNameWithoutExtension($config.Links[0]) -or
+        !$icon.ContextMenu) { throw 'Unexpected shortcut tooltip or missing menu.' }
     $path = $bar.GetMethod('ResolveTarget',$flags).Invoke($null,@($config.Links[0]))
     if ($path -ne (Get-Process -Id $PID).Path) { throw 'Incorrect shortcut target.' }
     $package = 'Example_1234567890123!App'

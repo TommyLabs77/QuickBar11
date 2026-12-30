@@ -483,7 +483,8 @@ partial class Bar : Window
         foreach (var x in c.Links)
         {
             string p = x;
-            var b = Btn(LoadIcon(Z, p, c.Size), p, () => Run(p));
+            var b = Btn(LoadIcon(Z, p, c.Size), null, () => Run(p));
+            AutomationProperties.SetName(b, Path.GetFileNameWithoutExtension(p));
             b.Width = c.Size + 8;
             b.ContextMenu = Menu(p);
             Point down = new Point();
