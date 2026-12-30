@@ -1,6 +1,8 @@
-# QuickBar 11
+# QuickBar 11 – Få tilbake den klassiske oppgavelinjen fra Windows 10
 
-En tilpassbar oppgavelinje med flere rader og en klassisk snarveiverktøylinje for Windows 11.
+Savner du oppgavelinjen fra Windows 10? QuickBar 11 er et gratis alternativ med åpen kildekode til den nye oppgavelinjen i Windows 11. Det er laget for deg som savner fleksibiliteten og funksjonene i den klassiske oppgavelinjen.
+
+Du får flere rader med åpne vinduer og en egen hurtigstartlinje med kompakte snarveisikoner. Du kan tilpasse oppsettet og styre lyd, nettverk og varsler direkte fra systemstatusfeltet.
 
 [Siste utgave](https://github.com/TommyLabs77/QuickBar11/releases/latest) · [English](README.md) · [Endringslogg](CHANGELOG.md) · [MIT-lisens](LICENSE)
 

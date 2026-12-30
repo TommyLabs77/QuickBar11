@@ -1,6 +1,8 @@
-# QuickBar 11
+# QuickBar 11 – Bring Back the Classic Windows 10 Taskbar Experience
 
-A customizable multi-row taskbar and classic shortcut toolbar for Windows 11.
+Miss the Windows 10 taskbar? QuickBar 11 is a free, open-source alternative for users who prefer the flexibility and functionality of the classic Windows 10 taskbar over the redesigned Windows 11 taskbar.
+
+Enjoy multiple rows of open windows, a dedicated Quick Launch toolbar, compact shortcut icons, customizable layout, and convenient system tray controls.
 
 [Latest release](https://github.com/TommyLabs77/QuickBar11/releases/latest) · [Norsk](README-NO.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 
