@@ -1,0 +1,7 @@
+BasedOnStyle: Microsoft
+Language: CSharp
+ColumnLimit: 110
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+SortIncludes: Never

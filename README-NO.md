@@ -1,0 +1,83 @@
+# QuickBar 11
+
+En tilpassbar oppgavelinje med flere rader og en klassisk snarveiverktøylinje for Windows 11.
+
+[Siste utgave](https://github.com/TommyLabs77/QuickBar11/releases/latest) · [English](README.md) · [Endringslogg](CHANGELOG.md) · [MIT-lisens](LICENSE)
+
+![QuickBar 11 med eksempelvinduer i to rader, snarveier og systemstatus](docs/images/taskbar.png)
+
+QuickBar 11 plasserer åpne vinduer i to rader og gir snarveiene en egen rad. Programmet ligger nederst på skjermen, skjuler Windows-oppgavelinjen midlertidig og viser den igjen når du avslutter.
+
+## Kom i gang
+
+Du trenger **Windows 11 x64** (bygg 22000 eller nyere), Windows Utforsker og .NET Framework som følger med Windows 11. Kjør én utgave om gangen med vanlige brukerrettigheter.
+
+| Nedlasting | Bruk |
+| --- | --- |
+| [QuickBar11-Setup.exe](https://github.com/TommyLabs77/QuickBar11/releases/latest/download/QuickBar11-Setup.exe) | Installer for din Windows-konto. Velg norsk eller engelsk i installasjonsprogrammet. |
+| [QuickBar11.exe](https://github.com/TommyLabs77/QuickBar11/releases/latest/download/QuickBar11.exe) | Lagre den portable filen på et fast sted og start den direkte. |
+| [SHA256SUMS.txt](https://github.com/TommyLabs77/QuickBar11/releases/latest/download/SHA256SUMS.txt) | Sammenlign kontrollsummen med oppføringen for samme filnavn og versjon. |
+
+**Verken installasjonsprogrammet eller den portable filen er digitalt signert.** Windows SmartScreen kan vise en advarsel. Last ned fra prosjektets utgivelsesside. Du kan beregne kontrollsummen ved å kjøre `Get-FileHash .\QuickBar11-Setup.exe -Algorithm SHA256` i PowerShell i nedlastingsmappen.
+
+Høyreklikk på Start eller en tom del av linjen for å åpne **QuickBar 11-innstillinger** eller avslutte. **Automatisk** gir bokmål på norsk Windows, også når Windows bruker nynorsk. Andre visningsspråk gir engelsk. Velg **Norsk** eller **English** og trykk **Lagre** for å overstyre dette. Språkvalget i installasjonsprogrammet gjelder bare installasjonen.
+
+## Vinduer og snarveier
+
+- Klikk for å aktivere et vindu eller minimere det aktive vinduet. Høyreklikk for flere valg. Øverste vindusrad fylles først. Knappene blir smalere når begge radene er fulle.
+- Dra programmer, filer, mapper eller snarveier fra Utforsker til snarveiraden. Dra ikoner for å endre rekkefølgen. Bruk musehjulet ved plassmangel.
+- Høyreklikk på et ikon for å åpne filplasseringen eller velg **Fjern snarvei**. Snarveien sendes til papirkurven. Originalen beholdes.
+- Velg **Åpne snarveimappe** for å håndtere `.lnk`, `.url` og `.appref-ms` i Utforsker. Endringer vises automatisk.
+- Bruk knappene til høyre for lyd, nettverk, Bluetooth, varsler, kalender og innstillinger. Pilen viser Windows-oppgavelinjen i 20 sekunder. Trykk på nytt for å skjule den tidligere.
+- Tilpass ikonstørrelse, høyde, bakgrunnsfarge og dekkevne. Du kan også slå på flere skjermer, fremdriftsvisning, systemstatusikoner og oppstart ved pålogging.
+
+![Høyreklikkmenyen på engelsk med valg for snarveier og oppgavelinje](docs/images/shortcuts.png)
+
+## Tilpass og lås oppsettet
+
+Velg **Lås opp**. Dra et loddrett håndtak for å justere kanten på området. Hold **Skift** inne og dra for å flytte et innsnevret område sidelengs. Dra håndtaket til den andre raden for å bytte plass på vindusområdet og snarveiene. Dobbeltklikk for full bredde. Dra overkanten for å justere høyden fra 85 til 190 skjermuavhengige piksler (DIP).
+
+**Lås oppgavelinjen** skjuler håndtakene og streken ved Start. Størrelse og plassering låses. Du kan fortsatt legge til, flytte og fjerne snarveier. Oppsett og låsestatus lagres automatisk.
+
+![Innstillinger på engelsk med språkvalg og tilpasning av utseende](docs/images/settings.png)
+
+## Oppdatering, avinstallasjon og gjenoppretting
+
+Avslutt QuickBar før oppdatering. Kjør det nye installasjonsprogrammet eller erstatt den portable EXE-filen. Begge utgaver bruker de samme filene uansett språkvalg.
+
+| Plassering | Innhold |
+| --- | --- |
+| `C:\QuickBar11-Snarveier` | Snarveier. Mappen beholder det opprinnelige navnet på begge språk. |
+| `%LOCALAPPDATA%\QuickBar11\settings.xml` | Språk, oppsett, ikonrekkefølge og brukerinnstillinger. |
+| `%LOCALAPPDATA%\QuickBar11\QuickBarRestore.exe` | Hjelpeprogram for gjenoppretting som pakkes ut ved start. |
+
+Ta sikkerhetskopi av snarveimappen og innstillingsfilen sammen. Snarveienes mål må fortsatt være tilgjengelige. Den portable utgaven skriver også disse filene. **Start ved pålogging** bruker Run-nøkkelen for gjeldende Windows-bruker.
+
+Avslutt QuickBar og avinstaller via **Innstillinger → Apper → Installerte apper**. Ved portabel bruk slår du av **Start ved pålogging**, avslutter og sletter EXE-filen. Snarveier og innstillinger beholdes.
+
+QuickBar ber Windows om venstrejustering mens programmet kjører. Hjelpeprogrammet gjenoppretter tidligere justering og viser Windows-linjen hvis QuickBar stopper uventet. Unngå å avslutte begge prosessene samtidig. Hvis linjen forblir skjult, start QuickBar på nytt og velg **Avslutt QuickBar 11**.
+
+## Kjente begrensninger
+
+- Linjen ligger nederst på skjermen. Flere skjermer deler oppsett, med avstander tilpasset tilgjengelig bredde. Flere skjermer, ulik skalering og spill i eksklusiv fullskjerm er i begrenset grad testet.
+- Systemstatusikoner, Start-justering og automatisk skjuling avhenger av Utforsker og Windows-versjonen. Windows bestemmer hvilke ikoner som ligger bak overløpspilen.
+- Fremdrift krever et synlig felt som støtter Windows UI Automation. QuickBar undersøker ett vindu hvert tredje sekund. Funksjonen kan slås av.
+- Utforsker kan ikke slippe filer på QuickBar når programmet kjører som administrator. Brukerkontoen må ha skrivetilgang til snarveimappen. Legg bare til snarveier du stoler på.
+- Windows-dialoger, vindustitler og filnavn følger sine egne språkinnstillinger.
+
+## Bygg og test
+
+Bruk 64-biters Windows PowerShell på Windows 11 med .NET Framework-kompilatoren og [Inno Setup 6](https://jrsoftware.org/isinfo.php) med norsk oversettelse. Denne utgaven ble bygd med 6.7.3. Kjør følgende i prosjektmappen.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Verify.ps1
+```
+
+Bygget skriver begge EXE-filene og kontrollsummene til `dist`. Bruk `-PortableOnly` for bare den portable filen eller `-InnoCompiler` med stien til `ISCC.exe`. Testene kontrollerer språkressurser, språkvalg, eldre innstillinger og kontrollsummer.
+
+Du kan legge til et språk ved å kopiere [Languages/en.txt](Languages/en.txt) og registrere språket i [Localization.cs](Localization.cs), språkvelgeren i [QuickBar.cs](QuickBar.cs) og [setup.iss](setup.iss). Behold nøklene og linjeskiftene. Språkfilene bygges inn i EXE-filen.
+
+## Lisens
+
+QuickBar 11 er utviklet av **TommyLabs77** og utgitt under [MIT-lisensen](LICENSE). Installasjonsprogrammet er laget med [Inno Setup](https://jrsoftware.org/isinfo.php) av Jordan Russell og Martijn Laan. Inno Setup og Windows-komponenter beholder sine egne lisenser.

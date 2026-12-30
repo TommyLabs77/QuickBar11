@@ -1,0 +1,31 @@
+# Local output and IDE state
+/dist/
+/obj/
+/bin/
+/.vs/
+/.vscode/
+*.exe
+*.pdb
+*.user
+*.suo
+*.log
+*.tmp
+*.bak
+*.old
+*.zip
+*.lnk
+*.url
+*.appref-ms
+settings.xml*
+.env*
+*.pfx
+*.key
+*.pem
+Thumbs.db
+Desktop.ini
+
+# Private development screenshots and desktop automation
+/*.png
+/*.ps1
+!/build.ps1
+/probe.txt

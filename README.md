@@ -1,0 +1,82 @@
+# QuickBar 11
+
+A customizable multi-row taskbar and classic shortcut toolbar for Windows 11.
+
+[Latest release](https://github.com/TommyLabs77/QuickBar11/releases/latest) · [Norsk](README-NO.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
+
+![Two rows of sample windows, shortcuts and status controls in QuickBar 11](docs/images/taskbar.png)
+
+QuickBar 11 puts open windows in two rows and gives shortcuts a row of their own. It sits at the bottom of the screen, temporarily hides the Windows taskbar and restores it when you exit.
+
+## Get started
+
+Requires **Windows 11 x64** (build 22000 or later), Windows Explorer and the .NET Framework included with Windows 11. Run one copy at a time with standard user permissions.
+
+| Download | How to use it |
+| --- | --- |
+| [QuickBar11-Setup.exe](https://github.com/TommyLabs77/QuickBar11/releases/latest/download/QuickBar11-Setup.exe) | Install for your Windows account. Choose English or Norwegian in the installer. |
+| [QuickBar11.exe](https://github.com/TommyLabs77/QuickBar11/releases/latest/download/QuickBar11.exe) | Save the portable executable in a permanent location and run it directly. |
+| [SHA256SUMS.txt](https://github.com/TommyLabs77/QuickBar11/releases/latest/download/SHA256SUMS.txt) | Compare the checksum for your filename with the entry for the same release. |
+
+**The installer and portable executable are unsigned.** Windows SmartScreen may display a warning. Download from this repository's Releases page. Calculate the installer checksum in the download folder with `Get-FileHash .\QuickBar11-Setup.exe -Algorithm SHA256` in PowerShell.
+
+Right-click Start or an empty part of the bar to open **QuickBar 11 settings** or exit. **Automatic** uses Norwegian Bokmål on Norwegian Windows, including Nynorsk, and English elsewhere. Select **Norsk** or **English** and click **Save** to override it. The installer language is independent of this setting.
+
+## Windows and shortcuts
+
+- Click a window to activate it or click the active window to minimize it. Right-click for window commands. The top row fills first. Buttons narrow when both rows fill up.
+- Drag programs, files, folders or shortcuts from Explorer onto the shortcut row. Drag icons to reorder them and use the mouse wheel to scroll. Right-click an icon to open its target location or remove the shortcut. Removal sends the managed shortcut to the Recycle Bin and leaves its target intact.
+- Choose **Open shortcuts folder** to manage `.lnk`, `.url` and `.appref-ms` files in Explorer. Changes appear automatically.
+- Use the status buttons for sound, network, Bluetooth, notifications, calendar and settings. The arrow reveals the original Windows taskbar for 20 seconds. Click again to hide it sooner.
+- Adjust icon size, height, background color and opacity. You can also enable multiple displays, progress indicators, the Windows notification area and startup at sign-in.
+
+![English shortcut menu with file location, removal and taskbar controls](docs/images/shortcuts.png)
+
+## Adjust and lock the layout
+
+Select **Unlock taskbar**. Drag either vertical handle to adjust the corresponding edge. Hold **Shift** while dragging to move a narrowed area horizontally. Drag a handle into the other row to swap the window and shortcut areas. Double-click to restore full width. Drag the top edge to adjust height from 85 to 190 device-independent pixels.
+
+**Lock taskbar** hides the handles and the divider beside Start. It prevents changes to size and position. Adding, reordering and removing shortcuts still works. QuickBar saves the layout and lock state automatically.
+
+![English language, appearance, layout and startup settings](docs/images/settings.png)
+
+## Update, uninstall and recover
+
+Exit QuickBar before updating. Run the new installer or replace the portable executable. Both editions share these locations, including after a language change.
+
+| Location | Contents |
+| --- | --- |
+| `C:\QuickBar11-Snarveier` | Shortcut files. The original folder name is preserved in both languages. |
+| `%LOCALAPPDATA%\QuickBar11\settings.xml` | Language, layout, shortcut order and preferences for your account. |
+| `%LOCALAPPDATA%\QuickBar11\QuickBarRestore.exe` | Recovery helper extracted at startup. |
+
+Back up the shortcut folder and settings file together. The shortcuts still need their original targets. The portable edition also writes these files. **Start at sign-in** uses the current user's Windows Run key.
+
+To uninstall, exit QuickBar and remove it from **Settings → Apps → Installed apps**. For portable use, turn off **Start at sign-in**, exit and delete the executable. Settings and shortcuts remain available for a later installation.
+
+While running, QuickBar requests left alignment for the Windows taskbar. The recovery helper restores the previous setting and shows the Windows taskbar if QuickBar closes unexpectedly. Avoid ending both processes at once. If the taskbar remains hidden, start QuickBar again and choose **Exit QuickBar 11**.
+
+## Known limitations
+
+- The bar stays at the bottom. Displays share a layout with margins limited to the space available. Mixed DPI, multiple monitors and exclusive full-screen games have limited testing.
+- Notification icons, Start alignment and taskbar visibility depend on Explorer and the Windows build. Windows controls overflow icons. Auto-hide may affect the result.
+- Progress indicators require a visible progress bar exposed through Windows UI Automation. QuickBar samples one window every three seconds. You can disable this feature.
+- Explorer cannot drop files into an elevated QuickBar process. The shortcut folder must be writable by your account. Only add shortcuts you trust.
+- Windows dialogs, application titles and filenames follow their own language settings.
+
+## Build and verify
+
+Use 64-bit Windows PowerShell on Windows 11 with the .NET Framework compiler and [Inno Setup 6](https://jrsoftware.org/isinfo.php) including the Norwegian translation. Version 6.7.3 was used for this release. From the repository root run
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Verify.ps1
+```
+
+The build writes both executables and SHA-256 checksums to `dist`. Pass `-PortableOnly` to skip the installer or `-InnoCompiler` with the path to `ISCC.exe`. The checks cover embedded resources, translation keys, language selection, legacy settings and checksums.
+
+To contribute a translation, copy [Languages/en.txt](Languages/en.txt), preserve the keys and escaped line breaks, and register the language in [Localization.cs](Localization.cs), the settings selector in [QuickBar.cs](QuickBar.cs) and [setup.iss](setup.iss). The build embeds language files in the portable executable.
+
+## License
+
+QuickBar 11 is written by **TommyLabs77** and distributed under the [MIT License](LICENSE). The installer is built with [Inno Setup](https://jrsoftware.org/isinfo.php) by Jordan Russell and Martijn Laan. Inno Setup and Windows components retain their respective licenses.

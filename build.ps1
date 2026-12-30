@@ -1,0 +1,59 @@
+﻿[CmdletBinding()]
+param(
+    [string]$InnoCompiler,
+    [switch]$PortableOnly
+)
+$ErrorActionPreference = 'Stop'
+$version = '1.5.0'
+Push-Location $PSScriptRoot
+try {
+    $framework = "$env:windir\Microsoft.NET\Framework64\v4.0.30319"
+    $compiler = "$framework\csc.exe"
+    New-Item -ItemType Directory -Force dist, obj | Out-Null
+    $metadata = @"
+using System.Reflection;
+[assembly: AssemblyTitle("QuickBar 11")]
+[assembly: AssemblyCompany("TommyLabs77")]
+[assembly: AssemblyProduct("QuickBar 11")]
+[assembly: AssemblyVersion("$version.0")]
+[assembly: AssemblyFileVersion("$version.0")]
+[assembly: AssemblyCopyright("Copyright (c) 2026 TommyLabs77")]
+"@
+    Set-Content obj\Version.cs -Value $metadata -Encoding UTF8
+    & $compiler /nologo /target:winexe /optimize+ /define:GUARD /out:obj\restore.exe Shell.cs
+    if ($LASTEXITCODE) { throw 'Could not compile the taskbar recovery helper.' }
+
+    $references = @(
+        'PresentationFramework', 'PresentationCore', 'WindowsBase', 'System.Xaml',
+        'System.Windows.Forms', 'System.Drawing', 'UIAutomationClient', 'UIAutomationTypes',
+        'Microsoft.VisualBasic', 'Microsoft.CSharp'
+    ) | ForEach-Object { "/r:$_.dll" }
+    $resources = @('/resource:obj\restore.exe,restore', '/resource:LICENSE,LICENSE')
+    foreach ($lang in Get-ChildItem Languages\*.txt) {
+        $resources += "/resource:$($lang.FullName),Languages.$($lang.BaseName)"
+    }
+    $sources = @('obj\Version.cs', 'QuickBar.cs', 'Layout.cs', 'Localization.cs',
+                 'Shortcuts.cs', 'Shell.cs', 'Status.cs', 'Start.cs')
+    & $compiler /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /out:dist\QuickBar11.exe /lib:"$framework\WPF" @references @resources @sources
+    if ($LASTEXITCODE) { throw 'QuickBar compilation failed.' }
+
+    $files = @('dist\QuickBar11.exe')
+    if (!$PortableOnly) {
+        if (!$InnoCompiler) {
+            $InnoCompiler = @(
+                "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+                "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+                "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+            ) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+        }
+        if (!$InnoCompiler) { throw 'Install Inno Setup 6 or pass -InnoCompiler with the path to ISCC.exe.' }
+        & $InnoCompiler /Qp "/DAppVersion=$version" setup.iss
+        if ($LASTEXITCODE) { throw 'Setup compilation failed.' }
+        $files += 'dist\QuickBar11-Setup.exe'
+    }
+    Get-FileHash -Path $files -Algorithm SHA256 | ForEach-Object {
+        '{0}  {1}' -f $_.Hash.ToLowerInvariant(), (Split-Path $_.Path -Leaf)
+    } | Set-Content dist\SHA256SUMS.txt -Encoding Ascii
+} finally {
+    Pop-Location
+}
