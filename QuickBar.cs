@@ -484,6 +484,7 @@ partial class Bar : Window
         {
             string p = x;
             var b = Btn(LoadIcon(Z, p, c.Size), null, () => Run(p));
+            ToolTipService.SetIsEnabled(b, false);
             AutomationProperties.SetName(b, Path.GetFileNameWithoutExtension(p));
             b.Width = c.Size + 8;
             b.ContextMenu = Menu(p);

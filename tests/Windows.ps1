@@ -126,7 +126,14 @@ try {
     $shortcut.TargetPath = "$env:windir\explorer.exe"
     $shortcut.Arguments = "shell:AppsFolder\$package"
     $shortcut.IconLocation = "$path,0"
+    $shortcut.Description = 'Browse the web'
     $shortcut.Save()
+    $config.Links.Add($link)
+    $bar.GetMethod('RefreshLinks',$instance).Invoke($sample,$null)
+    $icon = $bar.GetField('links',$instance).GetValue($sample).Children[1]
+    if ($null -ne $icon.ToolTip -or [Windows.Controls.ToolTipService]::GetIsEnabled($icon)) {
+        throw 'A shortcut with a description must not show a tooltip.'
+    }
     if ($bar.GetMethod('ResolveTarget',$flags).Invoke($null,@($link)) -ne $path) { throw 'Package location failed.' }
     Invoke-CommandItem $menu.Items[3]
     [Windows.Forms.Application]::DoEvents()

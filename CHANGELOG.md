@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.4 — 2026-12-30
+
+- Explicitly disable hover tooltips for all shortcut icons, including shortcuts with descriptions.
+
 ## 1.7.3 — 2026-12-30
 
 - Removed hover tooltips from shortcut icons. Screen readers can still identify each shortcut.
