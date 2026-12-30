@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0 — 2026-12-30
+
+- Drag the unlocked top edge to add or remove whole window rows. Choose one to six rows, with two by default.
+- Keep window buttons, text and icons compact as the bar grows. Windows fill each row from left to right.
+- Keep shortcuts on one row and Start vertically centered during resizing.
+- Save the row count across restarts and convert previous height settings to the closest row count.
+- Added a row selector in English and Norwegian. Locking the taskbar disables both resizing controls.
+
 ## 1.5.0 — 2026-12-30
 
 First public release of QuickBar 11 under the MIT license.

@@ -6,9 +6,9 @@ Enjoy multiple rows of open windows, a dedicated Quick Launch toolbar, compact s
 
 [Latest release](https://github.com/TommyLabs77/QuickBar11/releases/latest) · [Norsk](README-NO.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 
-![Two rows of sample windows, shortcuts and status controls in QuickBar 11](docs/images/taskbar.png)
+![Three rows of sample windows above a single shortcut row in QuickBar 11](docs/images/taskbar.png)
 
-QuickBar 11 puts open windows in two rows and gives shortcuts a row of their own. It sits at the bottom of the screen, temporarily hides the Windows taskbar and restores it when you exit.
+QuickBar 11 gives open windows **one to six rows** and keeps shortcuts in a single row at the bottom by default. It temporarily hides the Windows taskbar and restores it when you exit.
 
 ## Get started
 
@@ -26,7 +26,7 @@ Right-click Start or an empty part of the bar to open **QuickBar 11 settings** o
 
 ## Windows and shortcuts
 
-- Click a window to activate it or click the active window to minimize it. Right-click for window commands. The top row fills first. Buttons narrow when both rows fill up.
+- Click a window to activate it or click the active window to minimize it. Right-click for window commands. Each row fills from left to right before the next one starts. Buttons narrow when all rows fill up.
 - Drag programs, files, folders or shortcuts from Explorer onto the shortcut row. Drag icons to reorder them and use the mouse wheel to scroll. Right-click an icon to open its target location or remove the shortcut. Removal sends the managed shortcut to the Recycle Bin and leaves its target intact.
 - Choose **Open shortcuts folder** to manage `.lnk`, `.url` and `.appref-ms` files in Explorer. Changes appear automatically.
 - Use the status buttons for sound, network, Bluetooth, notifications, calendar and settings. The arrow reveals the original Windows taskbar for 20 seconds. Click again to hide it sooner.
@@ -36,7 +36,11 @@ Right-click Start or an empty part of the bar to open **QuickBar 11 settings** o
 
 ## Adjust and lock the layout
 
-Select **Unlock taskbar**. Drag either vertical handle to adjust the corresponding edge. Hold **Shift** while dragging to move a narrowed area horizontally. Drag a handle into the other row to swap the window and shortcut areas. Double-click to restore full width. Drag the top edge to adjust height from 85 to 190 device-independent pixels.
+Select **Unlock taskbar**. Drag the top edge up to add window rows or down to remove them. You can also set **Window rows** in settings. The default is two. QuickBar remembers the count and converts older saved heights to the nearest whole-row layout.
+
+Dragging changes the row count while keeping button height, text and icon size constant. The shortcut row stays in place and Start stays centered. Choosing larger icons in settings can increase the row height to fit them.
+
+Drag either vertical handle to adjust the corresponding edge. Hold **Shift** while dragging to move a narrowed area horizontally. Drag a handle into the other area to swap the window and shortcut areas. Double-click to restore full width.
 
 **Lock taskbar** hides the handles and the divider beside Start. It prevents changes to size and position. Adding, reordering and removing shortcuts still works. QuickBar saves the layout and lock state automatically.
 

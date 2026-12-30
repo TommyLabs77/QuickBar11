@@ -13,16 +13,51 @@ public class AreaPlacement
     public int Left, Right;
 }
 
+public partial class Config
+{
+    internal const int VerticalInset = 3, MaxWindowRows = 6;
+    public int WindowRows;
+
+    // The row pitch depends on the chosen icon size, never on the taskbar height.
+    internal int RowHeight { get { return Math.Max(28, Size + 6); } }
+
+    internal int HeightForRows(int rows)
+    {
+        return 2 * VerticalInset + (rows + 1) * RowHeight;
+    }
+
+    internal void InitializeRows()
+    {
+        Size = Math.Max(14, Math.Min(44, Size));
+        // Before 1.6, only the total height (including the shortcut row) was stored.
+        if (WindowRows == 0)
+            WindowRows = (int)Math.Round((Height - 2.0 * VerticalInset) / RowHeight) - 1;
+        SetWindowRows(WindowRows);
+        LayoutVersion = 2;
+    }
+
+    internal void SetWindowRows(int rows)
+    {
+        WindowRows = Math.Max(1, Math.Min(MaxWindowRows, rows));
+        Height = HeightForRows(WindowRows);
+    }
+
+    internal int RowsAfterDrag(double distanceDip)
+    {
+        int delta = (int)Math.Round(distanceDip / RowHeight, MidpointRounding.AwayFromZero);
+        return Math.Max(1, Math.Min(MaxWindowRows, WindowRows + delta));
+    }
+}
+
 partial class Bar
 {
-    const int MinHeightDip = 85, MaxHeightDip = 190, MinAreaWidth = 120;
+    const int MinAreaWidth = 120;
     static Action syncLayoutSettings;
     readonly Grid areas = new Grid();
     readonly Border startDivider =
         new Border { Width = 1, Background = Paint("#384152"), Margin = new Thickness(2, 6, 0, 6) };
     readonly DockPanel windowRow = new DockPanel(), shortcutRow = new DockPanel();
     readonly List<Thumb> grips = new List<Thumb>();
-    int? previewHeight;
 
     static void ToggleLock()
     {
@@ -43,7 +78,9 @@ partial class Bar
     }
     void FitTasks()
     {
-        tasks.Columns = Math.Max(Math.Max(1, (int)(tasks.ActualWidth / 202)), (windows.Count + 1) / 2);
+        // UniformGrid fills left to right. Only narrow buttons when all rows are full.
+        int columns = Math.Max(1, (int)(tasks.ActualWidth / 202));
+        tasks.Columns = Math.Max(columns, (windows.Count + tasks.Rows - 1) / tasks.Rows);
     }
     void BuildLayout(DockPanel root, ScrollViewer scroll)
     {
@@ -63,7 +100,7 @@ partial class Bar
         {
             ArrangeRows();
         };
-        ArrangeRows();
+        DisplayRows(c.WindowRows);
         surface.Children.Add(HeightGrip());
         ShowGrips();
     }
@@ -95,10 +132,19 @@ partial class Bar
         int top = c.ShortcutsOnTop ? 1 : 0;
         Grid.SetRow(windowRow, top);
         Grid.SetRow(shortcutRow, 1 - top);
-        areas.RowDefinitions[top].Height = new GridLength(2, GridUnitType.Star);
-        areas.RowDefinitions[1 - top].Height = new GridLength(1, GridUnitType.Star);
+        areas.RowDefinitions[top].Height = new GridLength(tasks.Rows * c.RowHeight);
+        areas.RowDefinitions[1 - top].Height = new GridLength(c.RowHeight);
         windowRow.Margin = Margins(c.WindowsArea);
         shortcutRow.Margin = Margins(c.ShortcutsArea);
+    }
+    void DisplayRows(int rows)
+    {
+        tasks.Rows = rows;
+        ArrangeRows();
+        FitTasks();
+        int inner = c.HeightForRows(rows) - 2 * Config.VerticalInset;
+        startContent.Height = inner - 2;
+        labels.Height = Math.Min(84, inner) - 2;
     }
     static void CommitLayout()
     {
@@ -213,36 +259,41 @@ partial class Bar
         {
             startY = System.Windows.Forms.Cursor.Position.Y;
         };
-        Func<int> newHeight = () =>
-        {
-            int increase = (int)Math.Round((startY - System.Windows.Forms.Cursor.Position.Y) / scale);
-            return Math.Max(MinHeightDip, Math.Min(c.Height + increase, MaxHeightDip));
-        };
+        Func<int> draggedRows = () => c.RowsAfterDrag((startY - System.Windows.Forms.Cursor.Position.Y) / scale);
         grip.DragDelta += delegate
         {
             if (c.Locked)
                 return;
-            int height = newHeight();
-            if (height == (previewHeight ?? c.Height))
+            int rows = draggedRows();
+            if (rows == tasks.Rows)
                 return;
-            previewHeight = height;
+            // Preview locally without changing the saved rows or recreating any buttons.
+            DisplayRows(rows);
             Place();
         };
         grip.DragCompleted += (o, e) =>
         {
-            int height = newHeight();
-            previewHeight = null;
-            if (Cancelled(e) || height == c.Height)
+            if (retiring)
+                return;
+            int rows = Cancelled(e) ? c.WindowRows : draggedRows();
+            if (rows == c.WindowRows)
             {
-                if (!retiring)
+                if (tasks.Rows != rows)
+                {
+                    DisplayRows(rows);
                     Place();
+                }
                 return;
             }
-            c.Height = height;
+            c.SetWindowRows(rows);
+            foreach (var bar in bars)
+            {
+                bar.DisplayRows(rows);
+                bar.Place();
+            }
             Save();
             if (syncLayoutSettings != null)
                 syncLayoutSettings();
-            Rebuild();
         };
         return grip;
     }

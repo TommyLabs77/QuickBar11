@@ -66,7 +66,8 @@ partial class Bar
         keybd_event(91, 0, 3, Z);
     }
     TextBlock clock = new TextBlock(), day = new TextBlock(), date = new TextBlock();
-    DockPanel status = new DockPanel { Width = 153 };
+    DockPanel status = new DockPanel { Width = 153, MaxHeight = 84 };
+    readonly UniformGrid labels = new UniformGrid { Rows = 3, Columns = 1 };
     void TimeNow()
     {
         var now = DateTime.Now;
@@ -92,7 +93,6 @@ partial class Bar
         icon("\uEA8F", T("Notifications"), () => Win(78));
         icon("\uE70E", T("ToggleTray"), ToggleTray);
         icon("\uE713", T("Settings"), Settings);
-        var labels = new UniformGrid { Rows = 3, Columns = 1, Height = c.Height - 6 };
         foreach (var t in new[] { clock, day, date })
         {
             t.HorizontalAlignment = HorizontalAlignment.Center;

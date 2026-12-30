@@ -18,7 +18,7 @@ using Microsoft.Win32;
 using Forms = System.Windows.Forms;
 using H = System.IntPtr;
 
-public class Config
+public partial class Config
 {
     public string Language = "auto";
     public int Height = 90, Size = 16, Alpha = 97;
@@ -176,9 +176,8 @@ partial class Bar : Window
                     c.Height = 90;
                 if (c.Size == 22)
                     c.Size = 16;
-                c.LayoutVersion = 1;
-                Save();
             }
+            c.InitializeRows();
             try
             {
                 if (!prepare)
@@ -255,7 +254,7 @@ partial class Bar : Window
     static extern uint RegisterWindowMessage(string name);
     double scale;
     StackPanel links = new StackPanel { Orientation = Orientation.Horizontal };
-    UniformGrid tasks = new UniformGrid { Rows = 2 };
+    readonly UniformGrid tasks = new UniformGrid();
     static Brush Paint(string hex)
     {
         return (Brush) new BrushConverter().ConvertFromString(hex);
@@ -333,7 +332,7 @@ partial class Bar : Window
         var col = (Color)ColorConverter.ConvertFromString(c.Color);
         col.A = (byte)(255 * c.Alpha / 100);
         Background = new SolidColorBrush(col);
-        var root = new DockPanel { Margin = new Thickness(4, 2, 6, 2) };
+        var root = new DockPanel { Margin = new Thickness(4, Config.VerticalInset, 6, Config.VerticalInset) };
         UseLayoutRounding = true;
         Status(root);
         var logo = new UniformGrid { Rows = 2, Columns = 2, Width = 24, Height = 24,
@@ -408,7 +407,7 @@ partial class Bar : Window
             return;
         busy = true;
         var r = screen.Bounds;
-        int height = (int)Math.Round((previewHeight ?? c.Height) * scale);
+        int height = (int)Math.Round(c.HeightForRows(tasks.Rows) * scale);
         ab.rect = new Rect { l = r.Left, r = r.Right, t = r.Bottom - height, b = r.Bottom };
         SHAppBarMessage(2, ref ab);
         ab.rect.t = (open ? ab.rect.b : r.Bottom) - height;
@@ -465,12 +464,6 @@ partial class Bar : Window
             Error(e, T("LaunchFailed") + "\n" + p);
         }
     }
-    int size
-    {
-        get {
-            return Math.Min(c.Size, (c.Height - 4) / 3 - 6);
-        }
-    }
     static void Changed()
     {
         Save();
@@ -484,8 +477,8 @@ partial class Bar : Window
         foreach (var x in c.Links)
         {
             string p = x;
-            var b = Btn(LoadIcon(Z, p, size), p, () => Run(p));
-            b.Width = size + 8;
+            var b = Btn(LoadIcon(Z, p, c.Size), p, () => Run(p));
+            b.Width = c.Size + 8;
             b.ContextMenu = Menu(p);
             Point down = new Point();
             b.PreviewMouseLeftButtonDown += (o, e) => down = e.GetPosition(this);
@@ -558,7 +551,7 @@ partial class Bar : Window
     TaskView Add(H h)
     {
         var row = new DockPanel();
-        row.Children.Add(LoadIcon(h, null, size));
+        row.Children.Add(LoadIcon(h, null, c.Size));
         var label = new TextBlock { Foreground = Brushes.White, FontSize = 12,
                                     VerticalAlignment = VerticalAlignment.Center,
                                     TextTrimming = TextTrimming.CharacterEllipsis,
@@ -741,7 +734,8 @@ partial class Bar : Window
         AutomationProperties.SetName(language, T("Language"));
         languageRow.Children.Add(language);
         p.Children.Add(languageRow);
-        var ht = Range(p, T("Height"), c.Height, MinHeightDip, MaxHeightDip);
+        var rows = Range(p, T("WindowRows"), c.WindowRows, 1, Config.MaxWindowRows);
+        rows.LargeChange = 1;
         var sz = Range(p, T("IconSize"), c.Size, 14, 44);
         var alpha = Range(p, T("Opacity"), c.Alpha, 25, 100);
         p.Children.Add(new TextBlock { Text = T("Color"), Margin = new Thickness(0, 12, 0, 5) });
@@ -754,8 +748,8 @@ partial class Bar : Window
         locked.ToolTip = T("LockHint");
         Action enableSize = delegate
         {
-            ht.IsEnabled = sz.IsEnabled = locked.IsChecked != true;
-            ht.Opacity = sz.Opacity = ht.IsEnabled ? 1 : 0.45;
+            rows.IsEnabled = sz.IsEnabled = locked.IsChecked != true;
+            rows.Opacity = sz.Opacity = rows.IsEnabled ? 1 : 0.45;
         };
         locked.Checked += delegate
         {
@@ -768,7 +762,7 @@ partial class Bar : Window
         enableSize();
         syncLayoutSettings = delegate
         {
-            ht.Value = c.Height;
+            rows.Value = c.WindowRows;
             sz.Value = c.Size;
             locked.IsChecked = c.Locked;
         };
@@ -799,8 +793,8 @@ partial class Bar : Window
                 }
                 c.Language = languageCodes[language.SelectedIndex];
                 ApplyLanguage();
-                c.Height = (int)ht.Value;
                 c.Size = (int)sz.Value;
+                c.SetWindowRows((int)rows.Value);
                 c.Alpha = (int)alpha.Value;
                 c.Color = color.Text;
                 c.ShowTray = tray.IsChecked == true;

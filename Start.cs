@@ -56,6 +56,7 @@ partial class Bar
         startTimer.Start();
     }
     Button start;
+    readonly Grid startContent = new Grid();
     Border marker;
     bool closingStart;
     void Highlight(bool shown)
@@ -69,12 +70,11 @@ partial class Bar
         marker =
             new Border { Background = Paint("#70DEFF"), Height = 3, Width = 25,
                          VerticalAlignment = VerticalAlignment.Bottom, CornerRadius = new CornerRadius(2) };
-        var grid = new Grid();
-        grid.Children.Add(logo);
-        grid.Children.Add(marker);
-        start = Btn(grid, T("Start"), ToggleStart);
+        logo.VerticalAlignment = VerticalAlignment.Center;
+        startContent.Children.Add(logo);
+        startContent.Children.Add(marker);
+        start = Btn(startContent, T("Start"), ToggleStart);
         start.Width = 41;
-        grid.Height = c.Height - 8;
         root.Children.Add(start);
         Highlight(LauncherOpen());
         start.PreviewMouseLeftButtonDown += delegate

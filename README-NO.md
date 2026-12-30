@@ -6,9 +6,9 @@ Du får flere rader med åpne vinduer og en egen hurtigstartlinje med kompakte s
 
 [Siste utgave](https://github.com/TommyLabs77/QuickBar11/releases/latest) · [English](README.md) · [Endringslogg](CHANGELOG.md) · [MIT-lisens](LICENSE)
 
-![QuickBar 11 med eksempelvinduer i to rader, snarveier og systemstatus](docs/images/taskbar.png)
+![QuickBar 11 med tre vindusrader over én snarveirad](docs/images/taskbar.png)
 
-QuickBar 11 plasserer åpne vinduer i to rader og gir snarveiene en egen rad. Programmet ligger nederst på skjermen, skjuler Windows-oppgavelinjen midlertidig og viser den igjen når du avslutter.
+QuickBar 11 gir åpne vinduer **én til seks rader**. Snarveiene har én egen rad nederst som standard. Programmet skjuler Windows-oppgavelinjen midlertidig og viser den igjen når du avslutter.
 
 ## Kom i gang
 
@@ -26,7 +26,7 @@ Høyreklikk på Start eller en tom del av linjen for å åpne **QuickBar 11-inns
 
 ## Vinduer og snarveier
 
-- Klikk for å aktivere et vindu eller minimere det aktive vinduet. Høyreklikk for flere valg. Øverste vindusrad fylles først. Knappene blir smalere når begge radene er fulle.
+- Klikk for å aktivere et vindu eller minimere det aktive vinduet. Høyreklikk for flere valg. Hver rad fylles fra venstre mot høyre før neste rad tas i bruk. Knappene blir smalere når alle radene er fulle.
 - Dra programmer, filer, mapper eller snarveier fra Utforsker til snarveiraden. Dra ikoner for å endre rekkefølgen. Bruk musehjulet ved plassmangel.
 - Høyreklikk på et ikon for å åpne filplasseringen eller velg **Fjern snarvei**. Snarveien sendes til papirkurven. Originalen beholdes.
 - Velg **Åpne snarveimappe** for å håndtere `.lnk`, `.url` og `.appref-ms` i Utforsker. Endringer vises automatisk.
@@ -37,7 +37,11 @@ Høyreklikk på Start eller en tom del av linjen for å åpne **QuickBar 11-inns
 
 ## Tilpass og lås oppsettet
 
-Velg **Lås opp**. Dra et loddrett håndtak for å justere kanten på området. Hold **Skift** inne og dra for å flytte et innsnevret område sidelengs. Dra håndtaket til den andre raden for å bytte plass på vindusområdet og snarveiene. Dobbeltklikk for full bredde. Dra overkanten for å justere høyden fra 85 til 190 skjermuavhengige piksler (DIP).
+Velg **Lås opp**. Dra overkanten opp for å legge til vindusrader eller ned for å fjerne dem. Du kan også velge **Antall vindusrader** i innstillingene. Standardvalget er to. QuickBar husker antallet og tilpasser tidligere lagrede høyder til nærmeste hele rad.
+
+Når du drar, beholder knappene, teksten og ikonene samme høyde. Snarveiraden blir liggende på samme sted, og Start holder seg midt på linjen i høyden. Hvis du velger større ikoner i innstillingene, kan radhøyden øke for å gi dem plass.
+
+Dra et loddrett håndtak for å justere kanten på området. Hold **Skift** inne og dra for å flytte et innsnevret område sidelengs. Dra håndtaket til det andre området for å bytte plass på vindusområdet og snarveiene. Dobbeltklikk for full bredde.
 
 **Lås oppgavelinjen** skjuler håndtakene og streken ved Start. Størrelse og plassering låses. Du kan fortsatt legge til, flytte og fjerne snarveier. Oppsett og låsestatus lagres automatisk.
 
