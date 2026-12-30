@@ -6,6 +6,30 @@ $binary = Join-Path $root 'dist\QuickBar11-Portable.exe'
 $assembly = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($binary))
 $bar = $assembly.GetType('Bar', $true)
 $flags = [Reflection.BindingFlags]'NonPublic,Static'
+$tray = $assembly.GetType('SystemTray', $true)
+$matchIcon = $tray.GetMethod('NameMatch', $flags)
+foreach ($case in @(
+    @('NVIDIA-innstillinger', '', 'nvcontainer.exe', 2),
+    @('NVIDIA Settings', '', 'C:\Drivers\NVDisplay.Container.exe', 2),
+    @('NVIDIA Innstillinger', '', '{folder}\NVIDIA Corporation\Control Panel Client\nvtray.exe', 2),
+    @('NVIDIA Settings', 'NVIDIA Settings', 'nvcontainer.exe', 3),
+    @('NVIDIA Settings', '', 'C:\Other\Other.exe', 0),
+    @('Other app', '', 'C:\Drivers\nvcontainer.exe', 0),
+    @('Other app', 'Other app', 'C:\Other\Other.exe', 3)
+)) {
+    if ($matchIcon.Invoke($null,$case[0..2]) -ne $case[3]) { throw "Wrong tray artwork match for $case" }
+}
+$decode = $tray.GetMethod('DecodeSnapshot', $flags)
+if ($null -ne $decode.Invoke($null,(,[byte[]]@(1,2,3)))) { throw 'Invalid icon was accepted' }
+$stream = [IO.MemoryStream]::new()
+$encoder = [Windows.Media.Imaging.PngBitmapEncoder]::new()
+$bitmap = [Windows.Media.Imaging.BitmapSource]::Create(16,16,96,96,[Windows.Media.PixelFormats]::Bgra32,$null,[byte[]]::new(1024),64)
+$encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bitmap))
+$encoder.Save($stream)
+$image = $decode.Invoke($null,(,$stream.ToArray()))
+$stream.Dispose()
+if (!$image.IsFrozen -or $image.PixelWidth -ne 16) { throw 'Could not load cached artwork' }
+Write-Output 'Passed tray artwork checks for numeric IDs, NVIDIA and invalid icon data.'
 $resolve = $bar.GetMethod('ResolveLanguage', $flags)
 $read = $bar.GetMethod('ReadStrings', $flags)
 $english = $read.Invoke($null, @('en'))

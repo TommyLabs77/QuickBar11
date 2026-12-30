@@ -19,6 +19,8 @@ static class TrayHost
     static H host, showHook;
     static System.Drawing.Rectangle position;
     static int created;
+    static DateTime nextSecurityRequest;
+    static int securityRequests;
     public static bool Announcing { get; private set; }
     public static H Explorer { get; private set; }
     public static readonly List<Item> Items = new List<Item>();
@@ -72,6 +74,9 @@ static class TrayHost
     static extern bool PostMessage(H h, int msg, H w, H l);
     [DllImport("user32")]
     static extern uint GetWindowThreadProcessId(H h, out int pid);
+    delegate bool Visit(H h, H param);
+    [DllImport("user32")]
+    static extern bool EnumWindows(Visit visit, H param);
     [DllImport("user32")]
     static extern bool AllowSetForegroundWindow(int pid);
 
@@ -142,6 +147,8 @@ static class TrayHost
                 ? SetWinEventHook(0x8002, 0x8002, Z, onShow, pid, 0, 0) : Z;
             if (Explorer != Z && created != 0)
             {
+                securityRequests = 0;
+                nextSecurityRequest = DateTime.UtcNow.AddSeconds(1);
                 // Ask for existing icons after all AppBars have reserved their positions.
                 Announcing = true;
                 try { SendNotifyMessage((H)0xffff, created, Z, Z); }
@@ -150,6 +157,33 @@ static class TrayHost
         }
         if (Items.RemoveAll(item => !item.Alive) > 0)
             Changed = true;
+        if (Explorer != Z && created != 0 && securityRequests < 2 && DateTime.UtcNow >= nextSecurityRequest)
+            RequestSecurityIcon();
+    }
+
+    static void RequestSecurityIcon()
+    {
+        // Windows Security may still be initializing during TaskbarCreated.
+        // Retry only that tray process, without opening it or clicking its icon.
+        if (Items.Exists(i => i.guid == SystemTray.WindowsSecurity && (i.inactive ||
+            (i.image != null && i.message != 0 && !String.IsNullOrWhiteSpace(i.tip) &&
+             !SystemTray.IsSecurityProcessName(i.tip)))))
+        {
+            securityRequests = 2;
+            return;
+        }
+        securityRequests++;
+        nextSecurityRequest = DateTime.UtcNow.AddSeconds(3);
+        H window = FindWindowEx(Z, Z, "SecHealth Window Class", null);
+        int pid;
+        if (window == Z || GetWindowThreadProcessId(window, out pid) == 0)
+            return;
+        EnumWindows(delegate(H h, H unused) {
+            int owner;
+            if (GetWindowThreadProcessId(h, out owner) != 0 && owner == pid)
+                SendNotifyMessage(h, created, Z, Z);
+            return true;
+        }, Z);
     }
 
     public sealed class Item
@@ -158,6 +192,28 @@ static class TrayHost
         public int pid, id, message, version;
         public Guid guid;
         public string tip;
+        string processName;
+        public string OrderKey
+        {
+            get
+            {
+                if (guid != Guid.Empty)
+                    return guid.ToString();
+                // Unlike a window handle, the executable name survives a restart.
+                if (processName == null)
+                {
+                    try
+                    {
+                        using (var process = System.Diagnostics.Process.GetProcessById(pid))
+                            processName = process.ProcessName.ToLowerInvariant();
+                    }
+                    catch (ArgumentException) {}
+                    catch (InvalidOperationException) {}
+                    catch (System.ComponentModel.Win32Exception) {}
+                }
+                return "app:" + processName + ":" + id;
+            }
+        }
         public BitmapSource image;
         public bool inactive;
         public System.Drawing.Rectangle bounds;

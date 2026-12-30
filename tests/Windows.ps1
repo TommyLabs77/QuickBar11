@@ -85,10 +85,149 @@ try {
     $tray = $bar.GetField('icons',$instance).GetValue($sample)
     $labels = $bar.GetField('labels',$instance).GetValue($sample)
     $panel = $labels.Parent.Parent
-    if ($labels.Children.Count -ne 3 -or $panel.Children[2] -ne $labels.Parent -or
-        $panel.Children[3].ToolTip -ne $bar.GetMethod('T',$flags).Invoke($null,@('Notifications'))) {
+    if ($panel.Children.Count -ne 3 -or $panel.Children[0].Child -ne $tray -or
+        $labels.Children.Count -ne 3 -or $panel.Children[1] -ne $labels.Parent -or
+        $panel.Children[2].ToolTip -ne $bar.GetMethod('T',$flags).Invoke($null,@('Notifications'))) {
         throw 'Clock or notification button misplaced.'
     }
+    $clock = $labels.Children[0]
+    $date = $labels.Children[2]
+    if ($clock.FontWeight -ne [Windows.FontWeights]::Normal -or $clock.FontWeight -ne $date.FontWeight -or
+        $clock.FontSize -ne $date.FontSize -or $clock.Foreground.Color -ne $date.Foreground.Color) {
+        throw 'Clock and date must use matching regular text.'
+    }
+    # Explorer can report a localized name before the app supplies its tooltip.
+    # Exercise the transition without a mouse event or invoking the real app.
+    $systemTray = $assembly.GetType('SystemTray', $true)
+    $shellIcons = $systemTray.GetField('Current').GetValue($null).icons
+    $appIcons = $assembly.GetType('TrayHost').GetField('Items').GetValue($null)
+    function Get-ShieldButtons {
+        $tray.Children | Where-Object {
+            $_.ToolTip -match '^(Windows[ -](Security|Sikkerhet)|Security ?Health)'
+        }
+    }
+    $create = $systemTray.GetMethod('CreateControl',$flags)
+    $update = $bar.GetMethod('RefreshTray',$instance)
+    # The same vector images are used before and after Explorer supplies
+    # the live network and volume controls. Keep the original click targets.
+    $network = $create.Invoke($null,@('Network'))
+    $network.glyph = [string][char]0xE774
+    $sound = $create.Invoke($null,@('Volume'))
+    $sound.glyph = [string][char]0xE767
+    $shellIcons.Add($network)
+    $shellIcons.Add($sound)
+    $update.Invoke($sample,$null)
+    if ($tray.Children.Count -ne 4 -or $tray.Children[0].Tag -ne $network -or
+        $tray.Children[1].Tag -ne $sound) { throw 'Missing original tray actions.' }
+    foreach ($button in $tray.Children) {
+        $picture = $button.Content
+        if ($picture -isnot [Windows.Controls.Image] -or $picture.Source -isnot [Windows.Media.DrawingImage] -or
+            !$picture.Source.IsFrozen -or $picture.Source.Width -ne 16 -or $picture.Source.Height -ne 16 -or
+            $picture.Width -ne 16 -or $picture.Height -ne 16) {
+            throw "Missing or incorrectly sized tray icon for $($button.ToolTip)"
+        }
+    }
+    $shortcut = $bar.GetField('bluetooth',$instance).GetValue($sample)
+    $btImage = $shortcut.Content.Source
+    $moveIcon = $bar.GetMethod('MoveTrayIcon',$instance)
+    function Move-TrayButton($button, [int]$slot) {
+        $tray.Measure([Windows.Size]::new($tray.Width,$tray.Height))
+        $tray.Arrange([Windows.Rect]::new(0,0,$tray.Width,$tray.Height))
+        $point = [Windows.Point]::new(24 * ($slot % $tray.Columns) + 12, 22 * [Math]::Floor($slot / $tray.Columns) + 11)
+        $moveIcon.Invoke($sample,@($button,$point))
+    }
+    # Move across rows and restore from disk. The same key must survive all
+    # three sources of the Bluetooth button and a different startup order.
+    Move-TrayButton $shortcut 0
+    if ($tray.Children[0] -ne $shortcut -or $tray.Children[2].Tag -ne $network) { throw 'Tray swap failed.' }
+    $config.TrayOrder.Clear()
+    $update.Invoke($sample,$null)
+    $saved = [xml](Get-Content "$temp\settings.xml" -Raw -Encoding UTF8)
+    foreach ($key in $saved.Config.TrayOrder.string) { $config.TrayOrder.Add($key) }
+    $shellIcons.Reverse()
+    $btApp = [Activator]::CreateInstance($assembly.GetType('TrayHost+Item'))
+    $btApp.tip = 'Bluetooth-enheter'
+    $btApp.message = 0x8001
+    $btShell = $create.Invoke($null,@('Bluetooth Devices'))
+    $shellIcons.Add($btShell)
+    $shellIcons.Add($create.Invoke($null,@("Bluetooth enheter`nConnected")))
+    foreach ($mode in 'shell','app','both','hidden','none') {
+        $appIcons.Clear()
+        if ($mode -in 'app','both','hidden') { $appIcons.Add($btApp) }
+        $btApp.inactive = $mode -eq 'hidden'
+        if ($mode -eq 'app') { $shellIcons.RemoveRange(2,2) }
+        if ($mode -eq 'both') { $shellIcons.Add($btShell) }
+        if ($mode -eq 'hidden') { $shellIcons.Remove($btShell) | Out-Null }
+        $update.Invoke($sample,$null)
+        $bt = @($tray.Children | Where-Object { $_.Content.Source -eq $btImage })
+        if ($bt.Count -ne 1 -or $tray.Children.Count -ne 4 -or $tray.Children[0] -ne $bt[0] -or
+            $tray.Children[2].Tag -ne $network -or
+            ($mode -eq 'shell' -and $bt[0].Tag -ne $btShell) -or
+            ($mode -in 'app','both' -and $bt[0].ToolTip -ne $btApp.tip) -or
+            ($mode -in 'hidden','none' -and $bt[0] -ne $shortcut)) {
+            throw "Incorrect Bluetooth button for $mode"
+        }
+    }
+    if ($create.Invoke($null,@('Bluetooth Headphones')).bluetooth) { throw 'Unrelated icon suppressed.' }
+    $bar.GetMethod('DisplayRows',$instance).Invoke($sample,@(2))
+    Move-TrayButton $shortcut 5
+    if ($tray.Children[5] -ne $shortcut -or $tray.Children[0] -isnot [Windows.Controls.Border]) {
+        throw 'Could not drop in empty tray cell.'
+    }
+    $bar.GetMethod('DisplayRows',$instance).Invoke($sample,@(1))
+    if ($tray.Children.Count -ne 4 -or $tray.Children[3] -ne $shortcut) { throw 'Tray did not compact.' }
+    $bar.GetMethod('DisplayRows',$instance).Invoke($sample,@(2))
+    if ($tray.Children[5] -ne $shortcut) { throw 'Lost manual tray position after resize.' }
+    $config.TrayOrder.Clear()
+    Write-Output 'Passed saved tray order, source changes, empty slots and resize.'
+    $shellIcons.Clear()
+    $update.Invoke($sample,$null)
+    Write-Output 'Passed four vector icon checks and single Bluetooth button with native and fallback actions.'
+    $securityId = $systemTray.GetField('WindowsSecurity').GetValue($null)
+    $image = [Windows.Interop.Imaging]::CreateBitmapSourceFromHIcon(
+        [Drawing.SystemIcons]::Application.Handle,[Windows.Int32Rect]::Empty,
+        [Windows.Media.Imaging.BitmapSizeOptions]::FromEmptyOptions())
+    foreach ($name in 'SecurityHealthSystray','Security Health','Windows Security - Action needed',
+                      'Windows Sikkerhet - Handlinger anbefales','Windows-sikkerhet') {
+        $control = $create.Invoke($null,@($name))
+        if (!$control.security -or (!$control.image -and $control.glyph -ne [string][char]0xEA18)) {
+            throw "Missing startup shield for $name"
+        }
+        $shellIcons.Add($control)
+        $update.Invoke($sample,$null)
+        if ($tray.Children.Count -ne 3) { throw "Expected one shell shield for $name" }
+        $live = [Activator]::CreateInstance($assembly.GetType('TrayHost+Item'))
+        $live.guid = $securityId
+        $live.message = 0x8001
+        $live.image = $image
+        $appIcons.Add($live)
+        $alias = [Activator]::CreateInstance($assembly.GetType('TrayHost+Item'))
+        $alias.tip = 'SecurityHealthSystray'
+        $alias.message = 0x8001
+        $alias.image = $image
+        $appIcons.Insert(0,$alias)
+        foreach ($tip in '', 'SecurityHealthSystray.exe', 'Windows Security - Action needed') {
+            $live.tip = $tip
+            $update.Invoke($sample,$null)
+            $shields = @(Get-ShieldButtons)
+            if ($shields.Count -ne 1 -or $shields[0].Content.Source -ne $image -or
+                $shields[0].ToolTip -like 'SecurityHealth*' -or $shields[0].ToolTip -like 'Security Health*') {
+                throw "Missing or duplicate live shield for $name and $tip"
+            }
+            $appIcons.Reverse()
+        }
+        $shellIcons.Clear()
+        $update.Invoke($sample,$null)
+        $shellIcons.Add($control)
+        $update.Invoke($sample,$null)
+        if (@(Get-ShieldButtons).Count -ne 1) {
+            throw 'A late shell button duplicated the live shield.'
+        }
+        $appIcons.Clear()
+        $shellIcons.Clear()
+    }
+    $update.Invoke($sample,$null)
+    Write-Output 'Passed no-click Windows Security startup, delayed tooltip and live shield replacement.'
     foreach ($size in 16,44) {
         $config.Size = $size
         foreach ($count in 1,6,11,64,150) {
@@ -104,7 +243,7 @@ try {
                 $surface.Measure([Windows.Size]::new(800, $height+6))
                 $surface.Arrange([Windows.Rect]::new(0,0,800,$height+6))
                 $surface.UpdateLayout()
-                foreach ($element in $tray.Children[0],$tray.Children[$count-1],$labels,$panel.Children[3]) {
+                foreach ($element in $tray.Children[0],$tray.Children[$count-1],$labels,$panel.Children[2]) {
                     $r = $element.TransformToAncestor($surface).TransformBounds([Windows.Rect]::new($element.RenderSize))
                     if ($r.Width -le 0 -or $r.Height -le 0 -or $r.Right -gt 800 -or $r.Bottom -gt $height+6) {
                         throw "Clipped tray control $r at $size DIP, $rows rows, $count icons"

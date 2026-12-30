@@ -29,6 +29,8 @@ public partial class Config
     public bool Locked, Progress = true;
     public string MenuTheme = "auto";
     public List<string> Links = new List<string>();
+    public List<string> TrayOrder = new List<string>();
+    public bool ShouldSerializeTrayOrder() { return TrayOrder.Count != 0; }
 }
 partial class Bar : Window
 {

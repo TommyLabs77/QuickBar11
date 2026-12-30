@@ -35,6 +35,7 @@ Høyreklikk på Start eller en tom del av linjen for å åpne **QuickBar 11-inns
 - Høyreklikk på et ikon for å åpne filplasseringen eller velg **Fjern snarvei**. Snarveien sendes til papirkurven. Originalen beholdes.
 - Velg **Åpne snarveimappe** for å håndtere `.lnk`, `.url` og `.appref-ms` i Utforsker. Endringer vises automatisk.
 - QuickBar viser aktive systemstatusikoner direkte, også dem Windows vanligvis legger bak overløpspilen. De små ikonene fordeler seg på kompakte rader etter antall ikoner og høyden på linjen. Du trenger ikke slå på noe i innstillingene.
+- Dra et ikon i systemstatusfeltet over et annet for å bytte plass, eller slipp det i en ledig rute. QuickBar husker rekkefølgen etter omstart.
 - Klikk, dobbeltklikk eller høyreklikk på et programikon for å bruke programmets egne funksjoner. Lyd og nettverk åpner hurtiginnstillingene i Windows. Høyreklikk for å åpne de enkelte menyene. Du finner også Bluetooth og QuickBar-innstillinger ved ikonene.
 - Klokken viser klokkeslett, ukedag og dato. Bjellen ytterst til høyre åpner varsler. Høyreklikk på bjellen for å åpne varslingsinnstillingene.
 - Tilpass ikonstørrelse, høyde, bakgrunnsfarge og dekkevne. Du kan også slå på fremdriftsvisning og oppstart ved pålogging.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.5 — 2026-12-30
+
+- Drag tray icons onto each other to swap positions or drop them into an empty cell. QuickBar remembers the order across restarts.
+- Show a single dark blue Bluetooth icon with a white symbol. Refresh the network, volume and settings icons.
+- Improve startup icon detection for Windows Security and NVIDIA Settings. Match the clock weight to the date and remove the tray divider.
+
 ## 1.8.0 — 2026-12-30
 
 - Show active notification icons directly in QuickBar. Compact rows adjust to icon count and bar height on each display.

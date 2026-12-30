@@ -32,6 +32,7 @@ InvalidColor=Bruk seks heksadesimale tegn etter #.
 Start=Start
 Sound=Lyd og hurtiginnstillinger
 Network=Nettverk
+WindowsSecurity=Windows Sikkerhet
 Bluetooth=Bluetooth
 Notifications=Varsler
 Calendar=Kalender og varsler

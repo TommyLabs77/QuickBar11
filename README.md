@@ -34,6 +34,7 @@ Right-click Start or an empty part of the bar to open **QuickBar 11 settings** o
 - Drag programs, files, folders or shortcuts from Explorer onto the shortcut row. Drag icons to reorder them and use the mouse wheel to scroll. Right-click an icon to open its target location or remove the shortcut. Removal sends the managed shortcut to the Recycle Bin and leaves its target intact.
 - Choose **Open shortcuts folder** to manage `.lnk`, `.url` and `.appref-ms` files in Explorer. Changes appear automatically.
 - QuickBar shows active notification icons directly, including icons Windows normally puts in overflow. As icons come and go or the bar changes height, the small icons rearrange into compact rows. There is no overflow arrow or setting to turn on.
+- Drag a tray icon onto another to swap positions, or drop it into an empty cell. QuickBar remembers the order after a restart.
 - Click, double-click or right-click an app icon to use the app's own actions. Sound and network open Windows quick settings. Right-click for their individual menus. Bluetooth and QuickBar settings remain available beside the icons.
 - The clock shows the time, weekday and date. The bell at the far right opens notifications. Right-click the bell for notification settings.
 - Adjust icon size, height, background color and opacity. You can also enable progress indicators and startup at sign-in.

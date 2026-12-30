@@ -32,6 +32,7 @@ InvalidColor=Enter # followed by six hexadecimal digits.
 Start=Start
 Sound=Sound and quick settings
 Network=Network
+WindowsSecurity=Windows Security
 Bluetooth=Bluetooth
 Notifications=Notifications
 Calendar=Calendar and notifications
