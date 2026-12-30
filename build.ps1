@@ -4,7 +4,7 @@ param(
     [switch]$PortableOnly
 )
 $ErrorActionPreference = 'Stop'
-$version = '1.6.1'
+$version = '1.7.0'
 Push-Location $PSScriptRoot
 try {
     $framework = "$env:windir\Microsoft.NET\Framework64\v4.0.30319"
@@ -33,7 +33,8 @@ using System.Reflection;
         $resources += "/resource:$($lang.FullName),Languages.$($lang.BaseName)"
     }
     $sources = @('obj\Version.cs', 'QuickBar.cs', 'Layout.cs', 'Localization.cs',
-                 'Shortcuts.cs', 'Shell.cs', 'Status.cs', 'Start.cs')
+                 'Shortcuts.cs', 'Shell.cs', 'Status.cs', 'Start.cs',
+                 'Displays.cs', 'WindowTasks.cs', 'TaskMenu.cs')
     # Keep the assembly and installed filename stable across portable download renames.
     & $compiler /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /out:obj\QuickBar11.exe /lib:"$framework\WPF" @references @resources @sources
     if ($LASTEXITCODE) { throw 'QuickBar compilation failed.' }

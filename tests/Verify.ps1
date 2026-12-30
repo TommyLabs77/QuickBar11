@@ -82,6 +82,93 @@ $init.Invoke($restored, $null)
 if ($restored.WindowRows -ne 6 -or $restored.Height -ne 356 -or !$restored.Locked) {
     throw 'Saved row count or lock state was lost.'
 }
+$initDisplays = $config.GetType().GetMethod('InitializeDisplays', $instance)
+$initDisplays.Invoke($config, $null)
+if ($config.DisplayMode -ne 'windows') { throw 'Expected Windows defaults.' }
+$config.DisplayMode = ''
+$config.All = $false
+$initDisplays.Invoke($config, $null)
+if ($config.DisplayMode -ne 'primary') { throw 'Lost legacy primary-only choice.' }
+$config.SelectedDisplays.Add('B')
+$config.SelectedDisplays.Add('C')
+$config.MenuTheme = 'dark'
+$config.DisplayMode = 'selected'
+$writer = [IO.StringWriter]::new()
+$serializer.Serialize($writer, $config)
+$config = $serializer.Deserialize([IO.StringReader]::new($writer.ToString()))
+if ($config.MenuTheme -ne 'dark' -or ($config.SelectedDisplays -join '') -ne 'BC' -or
+    $config.DisplayMode -ne 'selected') { throw 'Display or theme settings lost.' }
+
+$planType = $assembly.GetType('DisplayPlan', $true)
+function Test-Displays($choice, $enabled, $mode, $expected, [string[]]$screens = @('B','A','C')) {
+    $config.DisplayMode = $choice
+    $plan = [Activator]::CreateInstance($planType, @($config, $screens, 'A', $enabled, $mode))
+    $actual = foreach ($target in $plan.Targets) {
+        $shown = foreach ($source in $screens) {
+            if ($plan.Shows($target, $source)) { $source }
+        }
+        "$target=$($shown -join '')"
+    }
+    if (($actual -join ' ') -ne $expected) { throw "Routing $choice/$enabled/$mode gave $actual" }
+}
+foreach ($mode in 0,1,2) {
+    Test-Displays 'primary' $true $mode 'A=BAC'
+    Test-Displays 'windows' $false $mode 'A=BAC'
+}
+Test-Displays 'windows' $true 0 'B=BAC A=BAC C=BAC'
+Test-Displays 'windows' $true 1 'B=B A=BAC C=C'
+Test-Displays 'windows' $true 2 'B=B A=A C=C'
+Test-Displays 'all' $false 0 'B=B A=A C=C'
+Test-Displays 'selected' $true 0 'B=BA C=C'
+Test-Displays 'selected' $true 0 'A=AD' @('A','D')
+$config.SelectedDisplays.Clear()
+$config.SelectedDisplays.Add('A')
+Test-Displays 'selected' $true 2 'A=BAC'
+$config.SelectedDisplays.Add('C')
+Test-Displays 'selected' $true 2 'A=BA C=C'
+
+$order = [Activator]::CreateInstance($assembly.GetType('TaskOrder', $true))
+$alive = [Func[IntPtr,bool]]{ param($handle) $true }
+$handles = [IntPtr[]]@([IntPtr]1,[IntPtr]2)
+$order.Update($handles, $alive)
+$order.Move([IntPtr]2, 0, 3, $order.Slots($alive,3,2))
+$order.Update($handles, $alive)
+function Test-Order($expected, $columns = 3, $rows = 2) {
+    $slots = $order.Slots($alive, $columns, $rows)
+    $actual = ($slots.Keys | Sort-Object { $slots[$_] } | ForEach-Object { "$_=$($slots[$_])" }) -join ' '
+    if ($actual -ne $expected) { throw "Wrong window order $actual (expected $expected)" }
+}
+Test-Order '2=0 1=1'
+$order.Move([IntPtr]2, 3, 3, $order.Slots($alive,3,2))
+Test-Order '1=0 2=3'
+Test-Order '1=0 2=1' 3 1
+$order.Update([IntPtr[]]@([IntPtr]3,[IntPtr]1,[IntPtr]2), $alive)
+Test-Order '1=0 2=3 3=4'
+$order.Move([IntPtr]2, 4, 3, $order.Slots($alive,3,2))
+Test-Order '1=0 3=3 2=4'
+$order.Move([IntPtr]2, 3, 3, $order.Slots($alive,3,2))
+Test-Order '1=0 2=3 3=4'
+$order.Move([IntPtr]3, 0, 3, $order.Slots($alive,3,2))
+Test-Order '3=0 1=1 2=3'
+Test-Order '3=0 1=1 2=2' 1 3
+$order.Update([IntPtr[]]@([IntPtr]2,[IntPtr]3), [Func[IntPtr,bool]]{ param($h) $h -ne [IntPtr]1 })
+Test-Order '3=0 2=3'
+
+$candidate = $bar.GetMethod('TaskCandidate', $flags)
+foreach ($case in @(
+    @(0,0,$false,$false,$true,$false,$true),
+    @(0,0,$false,$false,$false,$true,$true),
+    @(0xC00000,0,$true,$false,$true,$false,$true),
+    @(0xC00000,0,$false,$false,$false,$false,$true),
+    @(0,0x08040000,$true,$true,$true,$false,$true),
+    @(0,0x80,$false,$false,$true,$false,$false),
+    @(0,0,$true,$true,$true,$false,$false),
+    @(0,0,$false,$false,$false,$false,$false)
+)) {
+    if ($candidate.Invoke($null, $case[0..5]) -ne $case[6]) { throw "Window filter failed for $case" }
+}
+Write-Output 'Passed display routing, task order, empty rows and window styles.'
+
 foreach ($line in Get-Content (Join-Path $root 'dist\SHA256SUMS.txt')) {
     $hash, $name = $line -split '  '
     if ($hash -ne (Get-FileHash (Join-Path $root "dist\$name")).Hash) { throw "Hash mismatch for $name" }

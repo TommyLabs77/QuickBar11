@@ -27,13 +27,26 @@ Right-click Start or an empty part of the bar to open **QuickBar 11 settings** o
 ## Windows and shortcuts
 
 - Click the active window's button to minimize it. Click again to restore it. This also works for PowerShell running as administrator while QuickBar runs with standard permissions. Right-click for more window commands.
-- Each row fills from left to right before the next one starts. Buttons narrow when all rows fill up.
+- Drag a window button over another to change their order. Drag down into an empty row to start using it. The order survives activation, minimization and settings changes while the windows and QuickBar stay open. Each window has its own button, even if two titles match.
+- Rows normally fill from left to right. Buttons narrow when all rows fill up.
+- Right-click a window and choose **Pin to taskbar** to put its app on the QuickBar shortcut row. **Open file location** selects the program in Explorer. **Close window** closes only that window. Click the program name to activate it. **Shift + right-click** also offers activate, minimize, maximize and restore.
+- **Window menu theme** follows the Windows system theme by default. Choose **Light** or **Dark** to override it. Some protected apps restrict access to their executable, which can disable pinning or file location.
 - Drag programs, files, folders or shortcuts from Explorer onto the shortcut row. Drag icons to reorder them and use the mouse wheel to scroll. Right-click an icon to open its target location or remove the shortcut. Removal sends the managed shortcut to the Recycle Bin and leaves its target intact.
 - Choose **Open shortcuts folder** to manage `.lnk`, `.url` and `.appref-ms` files in Explorer. Changes appear automatically.
 - Use the status buttons for sound, network, Bluetooth, notifications, calendar and settings. The arrow reveals the original Windows taskbar for 20 seconds. Click again to hide it sooner.
 - Adjust icon size, height, background color and opacity. You can also enable multiple displays, progress indicators, the Windows notification area and startup at sign-in.
 
-![English shortcut menu with file location, removal and taskbar controls](docs/images/shortcuts.png)
+![Light window menu](docs/images/window-menu-en.png) ![English shortcut menu with file location, removal and taskbar controls](docs/images/shortcuts.png)
+
+## Multiple displays
+
+In **Settings → Show QuickBar on**, choose **Main display only** to see all windows on one bar, including minimized windows and windows on other monitors.
+
+- **Follow Windows taskbar settings** is the default. QuickBar follows changes to the Windows taskbar display setting and the three window-button modes. They show buttons on every bar, on the main bar plus the window's display, or only on the window's display.
+- **Show on all displays** places a bar on each display with its own windows. **Selected displays** lets you check individual displays by number and resolution. Windows on excluded displays appear on the main bar or the first selected bar if the main display is excluded.
+- A single bar always shows all windows. If no selected display is connected, QuickBar temporarily uses the main display. Check the selection again if Windows renumbers your displays.
+
+Upgrading preserves a previous main-only choice. The old default of showing all displays becomes **Follow Windows taskbar settings**. Choose **Show on all displays** to keep the previous per-display behavior. See [multi-display test coverage](docs/testing-1.7.0.md).
 
 ## Adjust and lock the layout
 
@@ -43,7 +56,7 @@ Dragging changes the row count while keeping button height, text and icon size c
 
 Drag either vertical handle to adjust the corresponding edge. Hold **Shift** while dragging to move a narrowed area horizontally. Drag a handle into the other area to swap the window and shortcut areas. Double-click to restore full width.
 
-**Lock taskbar** hides the handles and the divider beside Start. It prevents changes to size and position. Adding, reordering and removing shortcuts still works. QuickBar saves the layout and lock state automatically.
+**Lock taskbar** hides the handles and the divider beside Start. It prevents changes to size and position. You can still reorder window buttons and edit shortcuts. QuickBar saves the layout and lock state automatically.
 
 ![English language, appearance, layout and startup settings](docs/images/settings.png)
 
@@ -78,9 +91,10 @@ Use 64-bit Windows PowerShell on Windows 11 with the .NET Framework compiler and
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Verify.ps1
+powershell -NoProfile -STA -ExecutionPolicy Bypass -File .\tests\Windows.ps1
 ```
 
-The build writes both executables and SHA-256 checksums to `dist`. Pass `-PortableOnly` to skip the installer or `-InnoCompiler` with the path to `ISCC.exe`. The checks cover embedded resources, translation keys, language selection, legacy settings and checksums.
+The build writes both executables and SHA-256 checksums to `dist`. Pass `-PortableOnly` to skip the installer or `-InnoCompiler` with the path to `ISCC.exe`. The checks cover languages, settings, display routing, button order and checksums. The last command briefly creates test windows and checks menu actions using a temporary shortcuts folder.
 
 To contribute a translation, copy [Languages/en.txt](Languages/en.txt), preserve the keys and escaped line breaks, and register the language in [Localization.cs](Localization.cs), the settings selector in [QuickBar.cs](QuickBar.cs) and [setup.iss](setup.iss). The build embeds language files in the portable executable.
 

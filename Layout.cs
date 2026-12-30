@@ -78,9 +78,13 @@ partial class Bar
     }
     void FitTasks()
     {
-        // UniformGrid fills left to right. Only narrow buttons when all rows are full.
         int columns = Math.Max(1, (int)(tasks.ActualWidth / 202));
-        tasks.Columns = Math.Max(columns, (windows.Count + tasks.Rows - 1) / tasks.Rows);
+        taskColumns = Math.Max(columns, (windows.Count + taskRows - 1) / taskRows);
+        while (tasks.ColumnDefinitions.Count < taskColumns)
+            tasks.ColumnDefinitions.Add(new ColumnDefinition());
+        while (tasks.ColumnDefinitions.Count > taskColumns)
+            tasks.ColumnDefinitions.RemoveAt(taskColumns);
+        PositionTasks();
     }
     void BuildLayout(DockPanel root, ScrollViewer scroll)
     {
@@ -132,14 +136,18 @@ partial class Bar
         int top = c.ShortcutsOnTop ? 1 : 0;
         Grid.SetRow(windowRow, top);
         Grid.SetRow(shortcutRow, 1 - top);
-        areas.RowDefinitions[top].Height = new GridLength(tasks.Rows * c.RowHeight);
+        areas.RowDefinitions[top].Height = new GridLength(taskRows * c.RowHeight);
         areas.RowDefinitions[1 - top].Height = new GridLength(c.RowHeight);
         windowRow.Margin = Margins(c.WindowsArea);
         shortcutRow.Margin = Margins(c.ShortcutsArea);
     }
     void DisplayRows(int rows)
     {
-        tasks.Rows = rows;
+        taskRows = rows;
+        while (tasks.RowDefinitions.Count < rows)
+            tasks.RowDefinitions.Add(new RowDefinition());
+        while (tasks.RowDefinitions.Count > rows)
+            tasks.RowDefinitions.RemoveAt(rows);
         ArrangeRows();
         FitTasks();
         int inner = c.HeightForRows(rows) - 2 * Config.VerticalInset;
@@ -265,7 +273,7 @@ partial class Bar
             if (c.Locked)
                 return;
             int rows = draggedRows();
-            if (rows == tasks.Rows)
+            if (rows == taskRows)
                 return;
             // Preview locally without changing the saved rows or recreating any buttons.
             DisplayRows(rows);
@@ -278,7 +286,7 @@ partial class Bar
             int rows = Cancelled(e) ? c.WindowRows : draggedRows();
             if (rows == c.WindowRows)
             {
-                if (tasks.Rows != rows)
+                if (taskRows != rows)
                 {
                     DisplayRows(rows);
                     Place();

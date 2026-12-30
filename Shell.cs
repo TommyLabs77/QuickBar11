@@ -116,6 +116,11 @@ static class Shell
         }
     }
 #else
+    public static bool HasSecondaryTaskbar()
+    {
+        // QuickBar hides the native windows, so check existence instead of visibility.
+        return FindWindowEx(z, z, "Shell_SecondaryTrayWnd", null) != z;
+    }
     [DllImport("gdi32")]
     static extern int CombineRgn(H dest, H a, H b, int mode);
     public static void Cut(H h, int w, int ht, int right)

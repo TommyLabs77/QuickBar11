@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -178,6 +178,7 @@ partial class Bar : Window
                     c.Size = 16;
             }
             c.InitializeRows();
+            c.InitializeDisplays();
             try
             {
                 if (!prepare)
@@ -206,9 +207,13 @@ partial class Bar : Window
             timer.Tick += delegate
             {
                 CheckFolder();
-                UpdateTray(false);
-                foreach (var b in bars)
-                    b.Tick();
+                if (DisplaySettingsChanged())
+                    Rebuild();
+                else
+                {
+                    UpdateTray(false);
+                    RefreshWindows();
+                }
             };
             try
             {
@@ -233,16 +238,16 @@ partial class Bar : Window
             b.Close();
         }
         bars.Clear();
-        foreach (var s in Forms.Screen.AllScreens)
-            if (s.Primary || c.All)
-            {
-                var b = new Bar(s);
-                bars.Add(b);
-                b.Show();
-                b.Place();
-                b.Tick();
-            }
+        displays = ReadDisplays();
+        foreach (var s in Forms.Screen.AllScreens.Where(s => displays.Targets.Contains(s.DeviceName)))
+        {
+            var b = new Bar(s);
+            bars.Add(b);
+            b.Show();
+            b.Place();
+        }
         UpdateTray(true);
+        RefreshWindows();
     }
     Forms.Screen screen;
     AB ab;
@@ -254,7 +259,8 @@ partial class Bar : Window
     static extern uint RegisterWindowMessage(string name);
     double scale;
     StackPanel links = new StackPanel { Orientation = Orientation.Horizontal };
-    readonly UniformGrid tasks = new UniformGrid();
+    readonly Grid tasks = new Grid();
+    int taskRows, taskColumns;
     static Brush Paint(string hex)
     {
         return (Brush) new BrushConverter().ConvertFromString(hex);
@@ -407,7 +413,7 @@ partial class Bar : Window
             return;
         busy = true;
         var r = screen.Bounds;
-        int height = (int)Math.Round(c.HeightForRows(tasks.Rows) * scale);
+        int height = (int)Math.Round(c.HeightForRows(taskRows) * scale);
         ab.rect = new Rect { l = r.Left, r = r.Right, t = r.Bottom - height, b = r.Bottom };
         SHAppBarMessage(2, ref ab);
         ab.rect.t = (open ? ab.rect.b : r.Bottom) - height;
@@ -578,13 +584,8 @@ partial class Bar : Window
         });
         b.MaxWidth = 285;
 
-        var m = new ContextMenu();
-        Item(m, T("Activate"), () => Activate(h));
-        Item(m, T("Minimize"), () => RequestWindowCommand(h, SC_MINIMIZE));
-        Item(m, T("Maximize"), () => RequestWindowCommand(h, SC_MAXIMIZE));
-        Item(m, T("Restore"), () => RequestWindowCommand(h, SC_RESTORE));
-        Item(m, T("Close"), () => PostMessage(h, 16, Z, Z));
-        b.ContextMenu = m;
+        AttachTaskMenu(b, h);
+        AttachTaskDrag(b, h);
         tasks.Children.Add(b);
         view.button = b;
         view.text = label;
@@ -593,7 +594,7 @@ partial class Bar : Window
     }
     int count;
     bool reading;
-    void Tick()
+    void Tick(List<WindowInfo> snapshot)
     {
         TimeNow();
         H front = GetForegroundWindow();
@@ -610,26 +611,17 @@ partial class Bar : Window
             SetWindowPos(ab.hwnd, fs ? (H)1 : (H)(-1), 0, 0, 0, 0, 19);
         }
         var seen = new HashSet<H>();
-        EnumWindows(delegate(H h, H dummy) {
-            if (!IsWindowVisible(h) || bars.Any(x => x.ab.hwnd == h))
-                return true;
-            int ex = GetWindowLong(h, -20), v;
-            if ((ex & 0x08000080) != 0 || (GetWindow(h, 4) != Z && (ex & 0x40000) == 0) ||
-                DwmGetWindowAttribute(h, 14, out v, 4) == 0 && v != 0)
-                return true;
-            if (GetWindowText(h, buf, 1024) == 0)
-                return true;
-            string title = buf.ToString();
-            GetClassName(h, buf, 1024);
-            if (buf.ToString() == "Progman" || buf.ToString() == "WorkerW")
-                return true;
-            if (c.All && bars.Count > 1 && Forms.Screen.FromHandle(h).DeviceName != screen.DeviceName)
-                return true;
+        foreach (var window in snapshot)
+        {
+            if (!displays.Shows(screen.DeviceName, window.monitor))
+                continue;
+            H h = window.handle;
+            string title = window.title;
             seen.Add(h);
             TaskView t;
             if (!windows.TryGetValue(h, out t))
                 windows[h] = t = Add(h);
-            int state = IsIconic(h) ? 2 : h == front ? 1 : 0;
+            int state = window.minimized ? 2 : h == front ? 1 : 0;
             if (t.state != state)
             {
                 t.state = state;
@@ -642,8 +634,7 @@ partial class Bar : Window
                 t.text.Text = name;
                 t.button.ToolTip = title;
             }
-            return true;
-        }, Z);
+        }
         foreach (var key in windows.Keys.Where(k => !seen.Contains(k)).ToArray())
         {
             tasks.Children.Remove(windows[key].button);
@@ -748,7 +739,7 @@ partial class Bar : Window
         var color = new TextBox { Text = c.Color, Padding = new Thickness(5) };
         p.Children.Add(color);
         var tray = Check(p, T("ShowTray"), c.ShowTray);
-        var all = Check(p, T("AllScreens"), c.All);
+        var saveDisplays = DisplaySettings(p);
         var progress = Check(p, T("Progress"), c.Progress);
         var locked = Check(p, T("LockLayout"), c.Locked);
         locked.ToolTip = T("LockHint");
@@ -788,6 +779,8 @@ partial class Bar : Window
                 MessageBox.Show(T("InvalidColor"));
                 return;
             }
+            if (!saveDisplays())
+                return;
             try
             {
                 using (var key = Registry.CurrentUser.CreateSubKey(runKey))
@@ -804,7 +797,6 @@ partial class Bar : Window
                 c.Alpha = (int)alpha.Value;
                 c.Color = color.Text;
                 c.ShowTray = tray.IsChecked == true;
-                c.All = all.IsChecked == true;
                 c.Progress = progress.IsChecked == true;
                 c.Locked = locked.IsChecked == true;
                 Save();

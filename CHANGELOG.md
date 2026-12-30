@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.7.0 — 2026-12-30
+
+- Follow Windows taskbar and window-button settings or choose the main display, all displays or selected displays. A single QuickBar always includes windows from every display.
+- Keep windows on excluded displays reachable. Fall back to the main display when all selected displays disconnect.
+- Detect more top-level windows, including main windows with a hidden owner, untitled application windows and minimized windows. Each window has its own button, even when titles match.
+- Drag buttons left, right or between rows, including empty rows, while the layout is locked or unlocked. The order lasts for the QuickBar session while the windows remain open.
+- Right-click a window to pin its app to the shortcut row, open its file location or close that window. Shift + right-click includes the other window commands. The compact menu follows Windows or a light or dark preference.
+- Updated English and Norwegian settings, guides and tests. See the [VM results and outstanding multi-display checks](docs/testing-1.7.0.md).
+
 ## 1.6.1 — 2026-12-30
 
 - Minimize and restore PowerShell windows running as administrator while QuickBar runs with standard permissions.

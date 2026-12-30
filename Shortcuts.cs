@@ -11,7 +11,7 @@ using H = System.IntPtr;
 
 partial class Bar
 {
-    const string folder = @"C:\QuickBar11-Snarveier";
+    static readonly string folder = @"C:\QuickBar11-Snarveier";
     static readonly StringComparer names = StringComparer.OrdinalIgnoreCase;
     static bool IsShortcut(string p)
     {
@@ -86,17 +86,27 @@ partial class Bar
             Marshal.FinalReleaseComObject(shell);
         }
     }
-    static bool ProgramLink(string path, string target, bool create)
+    const string appsFolder = @"shell:AppsFolder\";
+    static bool ProgramLink(string path, string target, bool create, string appId)
     {
+        // Packaged programs need shell activation. Their versioned executables can move during updates.
+        string exe = appId == null ? target : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+                                                           "explorer.exe");
+        string args = appId == null ? "" : appsFolder + appId;
         return WithShortcut<bool>(path, link =>
                                         {
                                             // Shell-generated tracking data can differ even for identical
                                             // targets.
                                             if (!create)
-                                                return names.Equals((string)link.TargetPath, target) &&
-                                                       string.IsNullOrEmpty((string)link.Arguments);
-                                            link.TargetPath = target;
-                                            if (File.Exists(target))
+                                                return names.Equals((string)link.TargetPath, exe) &&
+                                                       names.Equals((string)link.Arguments ?? "", args);
+                                            link.TargetPath = exe;
+                                            if (appId != null)
+                                            {
+                                                link.Arguments = args;
+                                                link.IconLocation = target + ",0";
+                                            }
+                                            else if (File.Exists(target))
                                                 link.WorkingDirectory = Path.GetDirectoryName(target);
                                             link.Save();
                                             return true;
@@ -122,7 +132,18 @@ partial class Bar
             string target;
             try
             {
-                target = WithShortcut<string>(path, link => (string)link.TargetPath);
+                target = WithShortcut<string>(path, link => {
+                    string exe = link.TargetPath;
+                    if (names.Equals(Path.GetFileName(exe), "explorer.exe") &&
+                        ((string)link.Arguments ?? "").StartsWith(appsFolder, StringComparison.OrdinalIgnoreCase))
+                    {
+                        string icon = link.IconLocation;
+                        int end = icon.LastIndexOf(',');
+                        if (end > 0)
+                            return icon.Substring(0, end);
+                    }
+                    return exe;
+                });
             }
             catch (COMException ex)
             {
@@ -174,7 +195,7 @@ partial class Bar
             return true;
         }
     }
-    static string StoreLink(string source)
+    static string StoreLink(string source, string appId = null)
     {
         source = Path.GetFullPath(source);
         if (Managed(source) && File.Exists(source))
@@ -199,11 +220,11 @@ partial class Bar
                 if (!File.Exists(path))
                 {
                     if (!copy)
-                        ProgramLink(tmp, source, true);
+                        ProgramLink(tmp, source, true, appId);
                     File.Move(tmp, path);
                     return path;
                 }
-                if (copy ? SameFile(tmp, path) : ProgramLink(path, source, false))
+                if (copy ? SameFile(tmp, path) : ProgramLink(path, source, false, appId))
                     return path;
             }
         }
@@ -216,14 +237,14 @@ partial class Bar
             }
         }
     }
-    static void AddLinks(IEnumerable<string> sources, int index)
+    static void AddLinks(IEnumerable<string> sources, int index, string appId = null)
     {
         var errors = new List<string>();
         foreach (var source in sources)
         {
             try
             {
-                string path = StoreLink(source);
+                string path = StoreLink(source, appId);
                 if (!c.Links.Contains(path, names))
                     c.Links.Insert(index++, path);
             }
