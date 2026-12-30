@@ -26,7 +26,8 @@ Høyreklikk på Start eller en tom del av linjen for å åpne **QuickBar 11-inns
 
 ## Vinduer og snarveier
 
-- Klikk for å aktivere et vindu eller minimere det aktive vinduet. Høyreklikk for flere valg. Hver rad fylles fra venstre mot høyre før neste rad tas i bruk. Knappene blir smalere når alle radene er fulle.
+- Klikk på knappen til det aktive vinduet for å minimere det. Klikk igjen for å hente det tilbake. Dette fungerer også når PowerShell kjører som administrator og QuickBar har vanlige brukerrettigheter. Høyreklikk for flere valg.
+- Hver rad fylles fra venstre mot høyre før neste rad tas i bruk. Knappene blir smalere når alle radene er fulle.
 - Dra programmer, filer, mapper eller snarveier fra Utforsker til snarveiraden. Dra ikoner for å endre rekkefølgen. Bruk musehjulet ved plassmangel.
 - Høyreklikk på et ikon for å åpne filplasseringen eller velg **Fjern snarvei**. Snarveien sendes til papirkurven. Originalen beholdes.
 - Velg **Åpne snarveimappe** for å håndtere `.lnk`, `.url` og `.appref-ms` i Utforsker. Endringer vises automatisk.

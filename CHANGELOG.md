@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.1 — 2026-12-30
+
+- Minimize and restore PowerShell windows running as administrator while QuickBar runs with standard permissions.
+- Use the window active at the time of the click when switching quickly between tasks.
+
 ## 1.6.0 — 2026-12-30
 
 - Drag the unlocked top edge to add or remove whole window rows. Choose one to six rows, with two by default.

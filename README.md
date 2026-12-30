@@ -26,7 +26,8 @@ Right-click Start or an empty part of the bar to open **QuickBar 11 settings** o
 
 ## Windows and shortcuts
 
-- Click a window to activate it or click the active window to minimize it. Right-click for window commands. Each row fills from left to right before the next one starts. Buttons narrow when all rows fill up.
+- Click the active window's button to minimize it. Click again to restore it. This also works for PowerShell running as administrator while QuickBar runs with standard permissions. Right-click for more window commands.
+- Each row fills from left to right before the next one starts. Buttons narrow when all rows fill up.
 - Drag programs, files, folders or shortcuts from Explorer onto the shortcut row. Drag icons to reorder them and use the mouse wheel to scroll. Right-click an icon to open its target location or remove the shortcut. Removal sends the managed shortcut to the Recycle Bin and leaves its target intact.
 - Choose **Open shortcuts folder** to manage `.lnk`, `.url` and `.appref-ms` files in Explorer. Changes appear automatically.
 - Use the status buttons for sound, network, Bluetooth, notifications, calendar and settings. The arrow reveals the original Windows taskbar for 20 seconds. Click again to hide it sooner.

@@ -542,10 +542,16 @@ partial class Bar : Window
         public int state = -1;
     }
     Dictionary<H, TaskView> windows = new Dictionary<H, TaskView>();
+    const int WM_SYSCOMMAND = 0x0112, SC_MINIMIZE = 0xF020, SC_MAXIMIZE = 0xF030, SC_RESTORE = 0xF120;
+    static void RequestWindowCommand(H h, int command)
+    {
+        // Let the target handle the request. Direct ShowWindowAsync calls can fail for elevated windows.
+        PostMessage(h, WM_SYSCOMMAND, (H)command, Z);
+    }
     static void Activate(H h)
     {
         if (IsIconic(h))
-            ShowWindowAsync(h, 9);
+            RequestWindowCommand(h, SC_RESTORE);
         SetForegroundWindow(h);
     }
     TaskView Add(H h)
@@ -564,8 +570,8 @@ partial class Bar : Window
         g.Children.Add(progress);
         var view = new TaskView();
         var b = Btn(g, "", delegate {
-            if (!IsIconic(h) && (beforeClick == h || view.state == 1))
-                ShowWindowAsync(h, 6);
+            if (!IsIconic(h) && (beforeClick == h || (beforeClick == Z && view.state == 1)))
+                RequestWindowCommand(h, SC_MINIMIZE);
             else
                 Activate(h);
             beforeClick = Z;
@@ -574,9 +580,9 @@ partial class Bar : Window
 
         var m = new ContextMenu();
         Item(m, T("Activate"), () => Activate(h));
-        Item(m, T("Minimize"), () => ShowWindowAsync(h, 6));
-        Item(m, T("Maximize"), () => ShowWindowAsync(h, 3));
-        Item(m, T("Restore"), () => ShowWindowAsync(h, 9));
+        Item(m, T("Minimize"), () => RequestWindowCommand(h, SC_MINIMIZE));
+        Item(m, T("Maximize"), () => RequestWindowCommand(h, SC_MAXIMIZE));
+        Item(m, T("Restore"), () => RequestWindowCommand(h, SC_RESTORE));
         Item(m, T("Close"), () => PostMessage(h, 16, Z, Z));
         b.ContextMenu = m;
         tasks.Children.Add(b);
