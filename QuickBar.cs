@@ -311,6 +311,8 @@ partial class Bar : Window
         if (shortcut != null)
         {
             Item(m, T("OpenLocation"), () => OpenFileLocation(shortcut));
+            if (Managed(shortcut))
+                Item(m, T("Rename"), () => RenameDialog(shortcut));
             Item(m, T("RemoveShortcut"), () => RemoveLink(shortcut));
             m.Items.Add(new Separator());
         }
@@ -322,6 +324,41 @@ partial class Bar : Window
         m.Items.Add(new Separator());
         Item(m, T("Exit"), delegate { app.Shutdown(); });
         return m;
+    }
+    void RenameDialog(string path)
+    {
+        var panel = new StackPanel { Margin = new Thickness(16) };
+        var dialog = new Window { Title = T("Rename"), Owner = this, Width = 390,
+                                  SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize,
+                                  WindowStartupLocation = WindowStartupLocation.CenterScreen,
+                                  ShowInTaskbar = false, Content = panel };
+        var input = new TextBox { Text = ShortcutName(path), Padding = new Thickness(5) };
+        AutomationProperties.SetName(input, T("Rename"));
+        panel.Children.Add(input);
+        var error = new TextBlock { Foreground = Brushes.Firebrick, TextWrapping = TextWrapping.Wrap };
+        panel.Children.Add(error);
+        var controls = new StackPanel { Orientation = Orientation.Horizontal,
+                                        HorizontalAlignment = HorizontalAlignment.Right,
+                                        Margin = new Thickness(0, 12, 0, 0) };
+        var ok = new Button { Content = T("Rename"), IsDefault = true, MinWidth = 100, Height = 28 };
+        controls.Children.Add(ok);
+        controls.Children.Add(new Button { Content = T("Cancel"), IsCancel = true, MinWidth = 82,
+                                           Margin = new Thickness(8, 0, 0, 0) });
+        panel.Children.Add(controls);
+        dialog.Loaded += delegate { input.Focus(); input.SelectAll(); };
+        ok.Click += delegate {
+            try
+            {
+                RenameLink(path, input.Text);
+                dialog.DialogResult = true;
+            }
+            catch (Exception ex)
+            {
+                error.Text = Explain(ex);
+                input.Focus();
+            }
+        };
+        dialog.ShowDialog();
     }
     Bar(Forms.Screen s)
     {
@@ -483,9 +520,9 @@ partial class Bar : Window
         foreach (var x in c.Links)
         {
             string p = x;
-            var b = Btn(LoadIcon(Z, p, c.Size), null, () => Run(p));
-            ToolTipService.SetIsEnabled(b, false);
-            AutomationProperties.SetName(b, Path.GetFileNameWithoutExtension(p));
+            string name = ShortcutName(p);
+            var b = Btn(LoadIcon(Z, p, c.Size), name, () => Run(p));
+            AutomationProperties.SetName(b, name);
             b.Width = c.Size + 8;
             b.ContextMenu = Menu(p);
             Point down = new Point();

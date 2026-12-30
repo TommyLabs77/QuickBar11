@@ -248,6 +248,52 @@ partial class Bar
         if (errors.Count > 0)
             Error(new UserError(string.Join(Environment.NewLine, errors)));
     }
+    static string ShortcutName(string path)
+    {
+        string name = Path.GetFileName(path);
+        if (IsShortcut(name))
+            name = Path.GetFileNameWithoutExtension(name);
+        // StoreLink can produce names such as "editor.exe (2).lnk".
+        var suffix = System.Text.RegularExpressions.Regex.Match(name, @" \(\d+\)$");
+        string stem = name.Substring(0, name.Length - suffix.Length);
+        string extension = Path.GetExtension(stem);
+        if (extension.Length < 2 || extension.Length == stem.Length || char.IsDigit(extension[1]))
+            return name;
+        bool known = names.Equals(extension, ".exe");
+        if (!known)
+        {
+            try
+            {
+                using (var key = Microsoft.Win32.Registry.ClassesRoot.OpenSubKey(extension))
+                    known = key != null;
+            }
+            catch (UnauthorizedAccessException) {}
+            catch (System.Security.SecurityException) {}
+            catch (IOException) {}
+        }
+        return known ? Path.GetFileNameWithoutExtension(stem) + suffix.Value : name;
+    }
+    static void RenameLink(string path, string name)
+    {
+        int index = c.Links.FindIndex(x => names.Equals(x, path));
+        if (index < 0 || !Managed(path) || !File.Exists(path))
+            throw new UserError(T("MissingFile"));
+        name = name.Trim();
+        if (name.Length == 0 || name.EndsWith(".") || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+            System.Text.RegularExpressions.Regex.IsMatch(name, @"^(CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]) *(?:\.|$)",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            throw new UserError(T("InvalidName"));
+        if (name == ShortcutName(path))
+            return;
+        string destination = Path.Combine(folder, name + Path.GetExtension(path));
+        if (destination == path)
+            return;
+        if (!names.Equals(destination, path) && (File.Exists(destination) || Directory.Exists(destination)))
+            throw new UserError(T("NameTaken"));
+        File.Move(path, destination);
+        c.Links[index] = destination;
+        Changed();
+    }
     static void RemoveLink(string path)
     {
         if (Managed(path) && File.Exists(path))

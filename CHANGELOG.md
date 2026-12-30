@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.5 — 2026-12-30
+
+- Right-click a shortcut to rename it without changing its target or position.
+- Hovering and renaming show the shortcut name without the folder path, description or recognized file extensions such as .exe.
+
 ## 1.7.4 — 2026-12-30
 
 - Explicitly disable hover tooltips for all shortcut icons, including shortcuts with descriptions.

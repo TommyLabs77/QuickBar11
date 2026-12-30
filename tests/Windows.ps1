@@ -113,14 +113,20 @@ try {
     if ($config.Links.Count -ne 1) { throw 'Duplicate shortcut.' }
     $bar.GetMethod('RefreshLinks',$instance).Invoke($sample,$null)
     $icon = $bar.GetField('links',$instance).GetValue($sample).Children[0]
-    if ($null -ne $icon.ToolTip -or
-        [Windows.Automation.AutomationProperties]::GetName($icon) -cne [IO.Path]::GetFileNameWithoutExtension($config.Links[0]) -or
+    $displayName = $bar.GetMethod('ShortcutName',$flags)
+    foreach ($case in @(@('calc.exe.lnk','calc'),@('Editor.EXE (2).lnk','Editor (2)'),
+                        @('Notes.txt.lnk','Notes'),@('Brave.lnk','Brave'),@('My app 2.0.lnk','My app 2.0'))) {
+        if ($displayName.Invoke($null,@($case[0])) -cne $case[1]) { throw "Unexpected name for $case" }
+    }
+    $expectedName = [IO.Path]::GetFileNameWithoutExtension($source[0])
+    if ($icon.ToolTip -cne $expectedName -or
+        [Windows.Automation.AutomationProperties]::GetName($icon) -cne $expectedName -or
         !$icon.ContextMenu) { throw 'Unexpected shortcut tooltip or missing menu.' }
     $path = $bar.GetMethod('ResolveTarget',$flags).Invoke($null,@($config.Links[0]))
     if ($path -ne (Get-Process -Id $PID).Path) { throw 'Incorrect shortcut target.' }
     $package = 'Example_1234567890123!App'
     # Keep file-location support for shortcuts created by 1.7.0.
-    $link = [string](Join-Path $temp.FullName 'legacy.lnk')
+    $link = [string](Join-Path $temp.FullName 'My custom shortcut name 2.0.lnk')
     $shell = New-Object -ComObject WScript.Shell
     $shortcut = $shell.CreateShortcut($link)
     $shortcut.TargetPath = "$env:windir\explorer.exe"
@@ -131,10 +137,32 @@ try {
     $config.Links.Add($link)
     $bar.GetMethod('RefreshLinks',$instance).Invoke($sample,$null)
     $icon = $bar.GetField('links',$instance).GetValue($sample).Children[1]
-    if ($null -ne $icon.ToolTip -or [Windows.Controls.ToolTipService]::GetIsEnabled($icon)) {
-        throw 'A shortcut with a description must not show a tooltip.'
+    if ($icon.ToolTip -cne 'My custom shortcut name 2.0' -or ![Windows.Controls.ToolTipService]::GetIsEnabled($icon)) {
+        throw 'Expected the complete shortcut name without the path, extension or description.'
     }
     if ($bar.GetMethod('ResolveTarget',$flags).Invoke($null,@($link)) -ne $path) { throw 'Package location failed.' }
+    $rename = $bar.GetMethod('RenameLink',$flags)
+    $original = $config.Links[0]
+    $hash = (Get-FileHash -LiteralPath $original).Hash
+    foreach ($bad in ' ', '..\outside', 'CON', 'bad:name', 'My custom shortcut name 2.0') {
+        try {
+            $rename.Invoke($null,@($original,$bad))
+            throw "Accepted invalid or duplicate name $bad"
+        } catch [System.Management.Automation.MethodInvocationException] {
+            if ($_.Exception.InnerException.GetType().Name -ne 'UserError') { throw }
+        }
+    }
+    $bars.Add($sample)
+    $rename.Invoke($null,@($original,'My new name 1.2'))
+    $bar.GetMethod('SyncLinks',$flags).Invoke($null,$null)
+    $renamed = $config.Links[0]
+    $first = $bar.GetField('links',$instance).GetValue($sample).Children[0]
+    if ($renamed -cne (Join-Path $temp.FullName 'My new name 1.2.lnk') -or $config.Links[1] -ne $link -or
+        $first.ToolTip -cne 'My new name 1.2' -or (Get-FileHash -LiteralPath $renamed).Hash -ne $hash -or
+        $first.ContextMenu.Items[1].Header -cne $bar.GetMethod('T',$flags).Invoke($null,@('Rename'))) {
+        throw 'Rename changed shortcut contents, order or tooltip.'
+    }
+    $bars.Remove($sample) | Out-Null
     Invoke-CommandItem $menu.Items[3]
     [Windows.Forms.Application]::DoEvents()
     if ([SampleWindows]::IsWindow($two) -or ![SampleWindows]::IsWindow($one) -or ![SampleWindows]::IsWindow($three)) { throw 'Wrong close target.' }

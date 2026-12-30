@@ -4,7 +4,7 @@ param(
     [switch]$PortableOnly
 )
 $ErrorActionPreference = 'Stop'
-$version = '1.7.4'
+$version = '1.7.5'
 Push-Location $PSScriptRoot
 try {
     $framework = "$env:windir\Microsoft.NET\Framework64\v4.0.30319"
