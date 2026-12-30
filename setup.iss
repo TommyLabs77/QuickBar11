@@ -29,7 +29,7 @@ norwegian.TranslatorNote=Norsk oversettelse fra Inno Setup (Norwegian.isl) – h
 english.Launch=Launch QuickBar 11
 norwegian.Launch=Start QuickBar 11
 [Files]
-Source: "dist\QuickBar11.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "obj\QuickBar11.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 [Icons]
 Name: "{userprograms}\QuickBar 11"; Filename: "{app}\QuickBar11.exe"

@@ -17,7 +17,7 @@ Requires **Windows 11 x64** (build 22000 or later), Windows Explorer and the .NE
 | Download | How to use it |
 | --- | --- |
 | [QuickBar11-Setup.exe](https://github.com/TommyLabs77/QuickBar11/releases/latest/download/QuickBar11-Setup.exe) | Install for your Windows account. Choose English or Norwegian in the installer. |
-| [QuickBar11.exe](https://github.com/TommyLabs77/QuickBar11/releases/latest/download/QuickBar11.exe) | Save the portable executable in a permanent location and run it directly. |
+| [QuickBar11-Portable.exe](https://github.com/TommyLabs77/QuickBar11/releases/latest/download/QuickBar11-Portable.exe) | Save the portable executable in a permanent location and run it directly. |
 | [SHA256SUMS.txt](https://github.com/TommyLabs77/QuickBar11/releases/latest/download/SHA256SUMS.txt) | Compare the checksum for your filename with the entry for the same release. |
 
 **The installer and portable executable are unsigned.** Windows SmartScreen may display a warning. Download from this repository's Releases page. Calculate the installer checksum in the download folder with `Get-FileHash .\QuickBar11-Setup.exe -Algorithm SHA256` in PowerShell.

@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 Add-Type -AssemblyName PresentationFramework
-$binary = Join-Path $root 'dist\QuickBar11.exe'
+$binary = Join-Path $root 'dist\QuickBar11-Portable.exe'
 $assembly = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($binary))
 $bar = $assembly.GetType('Bar', $true)
 $flags = [Reflection.BindingFlags]'NonPublic,Static'

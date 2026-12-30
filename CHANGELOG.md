@@ -4,6 +4,8 @@
 
 First public release of QuickBar 11 under the MIT license.
 
+The portable download is now named `QuickBar11-Portable.exe`. The installer remains `QuickBar11-Setup.exe`. Both files retain their original 1.5.0 checksums.
+
 - Added English and Norwegian menus, settings, tooltips, messages and installer text.
 - Added Automatic, Norsk and English to settings. Automatic follows the Windows display language and defaults to English outside Norwegian locales.
 - Preserved shortcut folders, shortcut order and saved layout when changing language or upgrading.

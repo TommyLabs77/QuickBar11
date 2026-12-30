@@ -17,7 +17,7 @@ Du trenger **Windows 11 x64** (bygg 22000 eller nyere), Windows Utforsker og .NE
 | Nedlasting | Bruk |
 | --- | --- |
 | [QuickBar11-Setup.exe](https://github.com/TommyLabs77/QuickBar11/releases/latest/download/QuickBar11-Setup.exe) | Installer for din Windows-konto. Velg norsk eller engelsk i installasjonsprogrammet. |
-| [QuickBar11.exe](https://github.com/TommyLabs77/QuickBar11/releases/latest/download/QuickBar11.exe) | Lagre den portable filen på et fast sted og start den direkte. |
+| [QuickBar11-Portable.exe](https://github.com/TommyLabs77/QuickBar11/releases/latest/download/QuickBar11-Portable.exe) | Lagre den portable filen på et fast sted og start den direkte. |
 | [SHA256SUMS.txt](https://github.com/TommyLabs77/QuickBar11/releases/latest/download/SHA256SUMS.txt) | Sammenlign kontrollsummen med oppføringen for samme filnavn og versjon. |
 
 **Verken installasjonsprogrammet eller den portable filen er digitalt signert.** Windows SmartScreen kan vise en advarsel. Last ned fra prosjektets utgivelsesside. Du kan beregne kontrollsummen ved å kjøre `Get-FileHash .\QuickBar11-Setup.exe -Algorithm SHA256` i PowerShell i nedlastingsmappen.

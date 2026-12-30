@@ -34,10 +34,13 @@ using System.Reflection;
     }
     $sources = @('obj\Version.cs', 'QuickBar.cs', 'Layout.cs', 'Localization.cs',
                  'Shortcuts.cs', 'Shell.cs', 'Status.cs', 'Start.cs')
-    & $compiler /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /out:dist\QuickBar11.exe /lib:"$framework\WPF" @references @resources @sources
+    # Keep the assembly and installed filename stable across portable download renames.
+    & $compiler /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /out:obj\QuickBar11.exe /lib:"$framework\WPF" @references @resources @sources
     if ($LASTEXITCODE) { throw 'QuickBar compilation failed.' }
 
-    $files = @('dist\QuickBar11.exe')
+    $portable = 'dist\QuickBar11-Portable.exe'
+    Copy-Item -LiteralPath 'obj\QuickBar11.exe' -Destination $portable -Force
+    $files = @($portable)
     if (!$PortableOnly) {
         if (!$InnoCompiler) {
             $InnoCompiler = @(
