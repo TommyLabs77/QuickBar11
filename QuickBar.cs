@@ -226,11 +226,13 @@ partial class Bar : Window
                     UpdateTray();
                 }));
                 ObserveStart();
+                ObserveTasks();
                 timer.Start();
                 app.Run();
             }
             finally
             {
+                StopObservingTasks();
                 TrayHost.Stop();
                 if (watcher != null)
                     watcher.Dispose();
@@ -260,7 +262,6 @@ partial class Bar : Window
     Forms.Screen screen;
     AB ab;
     bool retiring;
-    H beforeClick;
     bool registered, busy, full;
     uint restart;
     [DllImport("user32")]
@@ -445,13 +446,14 @@ partial class Bar : Window
         }
         if (msg == ab.msg && w.ToInt32() == 1)
             Place();
-        if (msg == 0x21)
+        // Keep focus on the launcher or application until the click is resolved.
+        if (msg == 0x21 && ((l.ToInt64() >> 16) & 65535) == 0x201)
         {
-            beforeClick = GetForegroundWindow();
-            if (StartPress(l))
+            bool task = new System.Windows.Rect(tasks.RenderSize).Contains(Mouse.GetPosition(tasks));
+            if (task || new System.Windows.Rect(start.RenderSize).Contains(Mouse.GetPosition(start)))
             {
                 handled = true;
-                return (H)3;
+                return (H)3; // MA_NOACTIVATE
             }
         }
         if (msg == 0x10 && !retiring)
@@ -601,6 +603,25 @@ partial class Bar : Window
         public TextBlock text;
         public ProgressBar progress;
         public int state = -1;
+
+        public void Update(string title, bool minimized, bool active)
+        {
+            int next = minimized ? 2 : active ? 1 : 0;
+            if (state != next)
+            {
+                state = next;
+                button.Background = Paint(state == 1 ? "#285A83" : state == 2 ? "#242932" : "#303B4C");
+                text.Foreground = minimized ? Brushes.Silver : Brushes.White;
+            }
+            string name = (minimized ? "—  " : "") + title;
+            if (text.Text != name)
+                text.Text = name;
+            if ((string)button.ToolTip != title)
+            {
+                button.ToolTip = title;
+                AutomationProperties.SetName(button, title);
+            }
+        }
     }
     Dictionary<H, TaskView> windows = new Dictionary<H, TaskView>();
     const int WM_SYSCOMMAND = 0x0112, SC_MINIMIZE = 0xF020, SC_MAXIMIZE = 0xF030, SC_RESTORE = 0xF120;
@@ -613,7 +634,9 @@ partial class Bar : Window
     {
         if (IsIconic(h))
             RequestWindowCommand(h, SC_RESTORE);
-        SetForegroundWindow(h);
+        if (SetForegroundWindow(h))
+            lastForeground = h;
+        taskUpdates.Start();
     }
     TaskView Add(H h)
     {
@@ -630,13 +653,17 @@ partial class Bar : Window
                                          Visibility = Visibility.Collapsed, Foreground = Brushes.Turquoise };
         g.Children.Add(progress);
         var view = new TaskView();
+        bool minimize = false;
         var b = Btn(g, "", delegate {
-            if (!IsIconic(h) && (beforeClick == h || (beforeClick == Z && view.state == 1)))
+            if (minimize && !IsIconic(h))
                 RequestWindowCommand(h, SC_MINIMIZE);
             else
                 Activate(h);
-            beforeClick = Z;
+            minimize = false;
         });
+        b.PreviewMouseLeftButtonDown += delegate {
+            minimize = TaskForeground() == h && !IsIconic(h);
+        };
         b.MaxWidth = 285;
 
         AttachTaskMenu(b, h);
@@ -652,7 +679,7 @@ partial class Bar : Window
     void Tick(List<WindowInfo> snapshot)
     {
         TimeNow();
-        H front = GetForegroundWindow();
+        H front = TaskForeground();
         Rect rect;
         var r = screen.Bounds;
         var buf = new StringBuilder(1024);
@@ -671,24 +698,11 @@ partial class Bar : Window
             if (!displays.Shows(screen.DeviceName, window.monitor))
                 continue;
             H h = window.handle;
-            string title = window.title;
             seen.Add(h);
             TaskView t;
             if (!windows.TryGetValue(h, out t))
                 windows[h] = t = Add(h);
-            int state = window.minimized ? 2 : h == front ? 1 : 0;
-            if (t.state != state)
-            {
-                t.state = state;
-                t.button.Background = Paint(state == 1 ? "#285A83" : state == 2 ? "#242932" : "#303B4C");
-                t.text.Foreground = state == 2 ? Brushes.Silver : Brushes.White;
-            }
-            string name = (state == 2 ? "—  " : "") + title;
-            if (t.text.Text != name)
-            {
-                t.text.Text = name;
-                t.button.ToolTip = title;
-            }
+            t.Update(window.title, window.minimized, h == front);
         }
         foreach (var key in windows.Keys.Where(k => !seen.Contains(k)).ToArray())
         {

@@ -11,6 +11,33 @@ public class SampleWindows {
     [DllImport("user32")] public static extern bool ShowWindow(IntPtr h, int cmd);
     [DllImport("user32")] public static extern bool DestroyWindow(IntPtr h);
     [DllImport("user32")] public static extern bool IsWindow(IntPtr h);
+    [DllImport("user32", CharSet = CharSet.Unicode)]
+    public static extern bool SetWindowText(IntPtr h, string text);
+    [DllImport("user32")]
+    public static extern void NotifyWinEvent(int type, IntPtr h, int obj, int child);
+    delegate IntPtr WindowProc(IntPtr h, int msg, IntPtr w, IntPtr l);
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct WindowClass {
+        public int style;
+        public WindowProc proc;
+        public int classExtra, windowExtra;
+        public IntPtr instance, icon, cursor, brush;
+        public string menu, name;
+    }
+    [DllImport("user32", CharSet = CharSet.Unicode)]
+    static extern ushort RegisterClass(ref WindowClass wc);
+    [DllImport("user32", CharSet = CharSet.Unicode)]
+    static extern IntPtr DefWindowProc(IntPtr h, int msg, IntPtr w, IntPtr l);
+    static readonly WindowProc handler = Receive;
+    public static IntPtr quitTarget;
+    public static void Register(string name) {
+        var wc = new WindowClass { name = name, proc = handler };
+        if (RegisterClass(ref wc) == 0) throw new Exception("Failed to register " + name);
+    }
+    static IntPtr Receive(IntPtr h, int msg, IntPtr w, IntPtr l) {
+        if (msg == 0x111 && w == (IntPtr)40001) quitTarget = h;
+        return DefWindowProc(h, msg, w, l);
+    }
 }
 "@
 $root = Split-Path $PSScriptRoot
@@ -20,9 +47,9 @@ $flags = [Reflection.BindingFlags]'NonPublic,Static'
 $config = $bar.GetField('c', $flags).GetValue($null)
 $temp = New-Item -ItemType Directory -Path (Join-Path $root "obj\$([Guid]::NewGuid())")
 $created = [Collections.Generic.List[IntPtr]]::new()
-function New-Sample([string]$label, [int]$ex = 0, [IntPtr]$owner = [IntPtr]::Zero, [int]$cmd = 8) {
+function New-Sample([string]$label, [int]$ex = 0, [IntPtr]$owner = [IntPtr]::Zero, [int]$cmd = 8, [string]$cls = 'STATIC') {
     $zero = [IntPtr]::Zero
-    $handle = [SampleWindows]::CreateWindowEx($ex,'STATIC',$label,0xCF0000,60,60,260,90,$owner,$zero,$zero,$zero)
+    $handle = [SampleWindows]::CreateWindowEx($ex,$cls,$label,0xCF0000,60,60,260,90,$owner,$zero,$zero,$zero)
     if ($handle -eq $zero) { throw 'Could not create test window.' }
     $created.Add($handle)
     if ($cmd) { [void][SampleWindows]::ShowWindow($handle,$cmd) }
@@ -81,6 +108,26 @@ try {
             "$([Windows.Controls.Grid]::GetRow($button)),$([Windows.Controls.Grid]::GetColumn($button))"
         }
         if (($positions | Sort-Object -Unique).Count -ne 3) { throw 'Window buttons overlap.' }
+    }
+    # Change titles without running another full window scan.
+    $bar.GetMethod('ObserveTasks',$flags).Invoke($null,$null)
+    try {
+        $latest = 'Brave - ' + [char]0x00D8 + ' 2'
+        foreach ($name in 'Loading','Brave - 1',$latest) {
+            [void][SampleWindows]::SetWindowText($two,$name)
+            [SampleWindows]::NotifyWinEvent(0x800C,$two,0,0)
+        }
+        $elapsed = [Diagnostics.Stopwatch]::StartNew()
+        while ($views[$two].button.ToolTip -ne $latest -and $elapsed.ElapsedMilliseconds -lt 500) {
+            [Windows.Forms.Application]::DoEvents()
+            Start-Sleep -Milliseconds 10
+        }
+        if ($views[$two].button.ToolTip -cne $latest -or $views[$two].text.Text -cne ([char]0x2014 + "  $latest") -or
+            [Windows.Automation.AutomationProperties]::GetName($views[$two].button) -cne $latest -or
+            $views[$one].text.Text -cne 'Window sample') { throw 'Incorrect task title after native events.' }
+        Write-Output 'Passed live title changes on a minimized window with a duplicate initial title.'
+    } finally {
+        $bar.GetMethod('StopObservingTasks',$flags).Invoke($null,$null)
     }
     $tray = $bar.GetField('icons',$instance).GetValue($sample)
     $labels = $bar.GetField('labels',$instance).GetValue($sample)
@@ -280,6 +327,20 @@ try {
     }
     $extended = $menuMethod.Invoke($null,@($one,'Window sample',$false,$true))
     if ($extended.Items.Count -ne 8) { throw 'Extended commands missing.' }
+    [SampleWindows]::Register('Winamp v1.x')
+    [SampleWindows]::Register('BaseWindow_RootWnd')
+    $player = New-Sample 'Player' -cls 'Winamp v1.x' -cmd 0
+    $skin = New-Sample 'Player skin' -cls 'BaseWindow_RootWnd' -ex 0x40000
+    foreach ($h in $player,$skin) {
+        [SampleWindows]::quitTarget = [IntPtr]::Zero
+        $playerMenu = $menuMethod.Invoke($null,@($h,'Player',$false,$false))
+        Invoke-CommandItem $playerMenu.Items[3]
+        [Windows.Forms.Application]::DoEvents()
+        if ([SampleWindows]::quitTarget -ne $player -or ![SampleWindows]::IsWindow($skin)) {
+            throw 'Winamp quit command did not reach the player.'
+        }
+    }
+    Write-Output 'Passed Winamp command routing for a simulated player and skin.'
     $add = $bar.GetMethod('AddLinks',$flags)
     $source = [string[]]@((Get-Process -Id $PID).Path)
     $add.Invoke($null,@($source,0))

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.6 — 2026-12-31
+
+- Keep focus on the current window while clicking its task button so repeated clicks can minimize and restore it reliably.
+- Update task titles, tooltips and active states when Windows reports a change, including when switching tabs in Brave.
+- Send Winamp's own quit command to the player window when closing it from the task menu.
+
 ## 1.8.5 — 2026-12-30
 
 - Drag tray icons onto each other to swap positions or drop them into an empty cell. QuickBar remembers the order across restarts.

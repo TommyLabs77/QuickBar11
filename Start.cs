@@ -82,14 +82,6 @@ partial class Bar
             closingStart = LauncherOpen();
         };
     }
-    // Keep focus in the launcher until the button decides which action to take.
-    bool StartPress(H message)
-    {
-        if (((message.ToInt64() >> 16) & 65535) != 0x201)
-            return false;
-        var p = System.Windows.Input.Mouse.GetPosition(start);
-        return p.X >= 0 && p.Y >= 0 && p.X < start.ActualWidth && p.Y < start.ActualHeight;
-    }
     // QuickBar is x64. INPUT contains an aligned union of 32 bytes.
     [StructLayout(LayoutKind.Explicit, Size = 40)]
     struct KeyboardInput

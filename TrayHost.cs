@@ -27,12 +27,7 @@ static class TrayHost
     public static bool Changed;
 
     delegate H WindowProc(H h, int msg, H w, H l);
-    delegate void WinEvent(H hook, int type, H h, int obj, int child, int thread, int time);
-    static readonly WinEvent onShow = OnShow;
-    [DllImport("user32")]
-    static extern H SetWinEventHook(int min, int max, H module, WinEvent handler, int pid, int thread, int flags);
-    [DllImport("user32")]
-    static extern bool UnhookWinEvent(H hook);
+    static readonly WinEvents.Handler onShow = OnShow;
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     struct WindowClass
     {
@@ -97,8 +92,7 @@ static class TrayHost
     {
         if (host == Z)
             return;
-        if (showHook != Z)
-            UnhookWinEvent(showHook);
+        WinEvents.Remove(ref showHook);
         DestroyWindow(host);
         host = Z;
         UnregisterClass(ClassName, module);
@@ -138,13 +132,12 @@ static class TrayHost
         if (Explorer != explorer)
         {
             Explorer = explorer;
-            if (showHook != Z)
-                UnhookWinEvent(showHook);
+            WinEvents.Remove(ref showHook);
             int pid;
             // EVENT_OBJECT_SHOW for Explorer windows. The periodic refresh also
             // covers a restart, missed events and additional secondary monitors.
             showHook = explorer != Z && GetWindowThreadProcessId(explorer, out pid) != 0
-                ? SetWinEventHook(0x8002, 0x8002, Z, onShow, pid, 0, 0) : Z;
+                ? WinEvents.Listen(0x8002, 0x8002, onShow, pid) : Z;
             if (Explorer != Z && created != 0)
             {
                 securityRequests = 0;

@@ -6,8 +6,31 @@ using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 using Forms = System.Windows.Forms;
 using H = System.IntPtr;
+
+static class WinEvents
+{
+    public delegate void Handler(H hook, int type, H h, int obj, int child, int thread, int time);
+    [DllImport("user32")]
+    static extern H SetWinEventHook(int min, int max, H module, Handler handler, int pid, int thread, int flags);
+    [DllImport("user32")]
+    static extern bool UnhookWinEvent(H hook);
+
+    // Out-of-context events are delivered on the registering UI thread.
+    public static H Listen(int first, int last, Handler handler, int pid = 0)
+    {
+        return SetWinEventHook(first, last, H.Zero, handler, pid, 0, 0);
+    }
+
+    public static void Remove(ref H hook)
+    {
+        if (hook != H.Zero)
+            UnhookWinEvent(hook);
+        hook = H.Zero;
+    }
+}
 
 // One session order across all bars. Window titles, activation and monitor changes
 // never identify a task. Explicit row breaks allow dragging into a still empty row.
@@ -151,6 +174,80 @@ partial class Bar
             bar.Tick(snapshot);
     }
 
+    const int NameChanged = 0x800C, ForegroundChanged = 3, MinimizeStart = 0x16, MinimizeEnd = 0x17;
+    static readonly WinEvents.Handler onTaskEvent = OnTaskEvent;
+    static H titleHook, foregroundHook, minimizeHook;
+    static H lastForeground;
+    static readonly DispatcherTimer taskUpdates = new DispatcherTimer();
+    static readonly HashSet<H> changedTitles = new HashSet<H>();
+
+    // Windows can report no foreground window during mouse activation.
+    // Use the last confirmed handle, independent of button repaint timing.
+    static H TaskForeground()
+    {
+        H front = GetForegroundWindow();
+        if (front != Z)
+            lastForeground = front;
+        return lastForeground;
+    }
+
+    static void ObserveTasks()
+    {
+        taskUpdates.Interval = TimeSpan.FromMilliseconds(25);
+        taskUpdates.Tick += UpdateTasks;
+        titleHook = WinEvents.Listen(NameChanged, NameChanged, onTaskEvent);
+        foregroundHook = WinEvents.Listen(ForegroundChanged, ForegroundChanged, onTaskEvent);
+        minimizeHook = WinEvents.Listen(MinimizeStart, MinimizeEnd, onTaskEvent);
+    }
+
+    static void StopObservingTasks()
+    {
+        WinEvents.Remove(ref titleHook);
+        WinEvents.Remove(ref foregroundHook);
+        WinEvents.Remove(ref minimizeHook);
+        taskUpdates.Stop();
+        taskUpdates.Tick -= UpdateTasks;
+        changedTitles.Clear();
+    }
+
+    static void OnTaskEvent(H hook, int type, H h, int obj, int child, int thread, int time)
+    {
+        if (h == Z || obj != 0 || child != 0)
+            return;
+        if (type == ForegroundChanged)
+            lastForeground = h;
+        if (type == NameChanged)
+        {
+            if (!bars.Any(b => b.windows.ContainsKey(h)))
+                return;
+            changedTitles.Add(h);
+        }
+        // Coalesce bursts without postponing the first update. The regular
+        // scan still handles new windows, empty captions and missed events.
+        taskUpdates.Start();
+    }
+
+    static void UpdateTasks(object sender, EventArgs e)
+    {
+        taskUpdates.Stop();
+        H front = TaskForeground();
+        var buf = new StringBuilder(1024);
+        foreach (var bar in bars)
+            foreach (var pair in bar.windows)
+            {
+                H h = pair.Key;
+                string title = (string)pair.Value.button.ToolTip;
+                if (changedTitles.Contains(h) && GetWindowText(h, buf, buf.Capacity) > 0)
+                {
+                    string caption = buf.ToString().Trim();
+                    if (caption.Length != 0)
+                        title = caption;
+                }
+                pair.Value.Update(title, IsIconic(h), h == front);
+            }
+        changedTitles.Clear();
+    }
+
     void PositionTasks()
     {
         slots = taskOrder.Slots(windows.ContainsKey, taskColumns, taskRows);
@@ -177,7 +274,6 @@ partial class Bar
             dragging = true;
             button.Cursor = Cursors.Arrow;
             button.Opacity = 0.75;
-            beforeClick = Z;
             if (p.X < 0 || p.Y < 0 || p.X >= tasks.ActualWidth || p.Y >= tasks.ActualHeight)
                 return;
             int column = (int)(p.X * taskColumns / tasks.ActualWidth);

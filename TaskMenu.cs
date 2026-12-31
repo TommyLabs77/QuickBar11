@@ -96,6 +96,42 @@ partial class Bar
         };
     }
 
+    static H WinampPlayer(H h)
+    {
+        const string playerClass = "Winamp v1.x";
+        var cls = new StringBuilder(256);
+        GetClassName(h, cls, cls.Capacity);
+        if (names.Equals(cls.ToString(), playerClass))
+            return h;
+        // A modern skin can put its frame on the taskbar and hide the
+        // player. Do not redirect dialogs or pick another running instance.
+        if (!names.Equals(cls.ToString(), "BaseWindow_RootWnd") ||
+            ((GetWindowLong(h, -20) & 0x40000) == 0 && (GetWindowLong(h, -16) & 0x20000) == 0))
+            return Z;
+        int pid;
+        GetWindowThreadProcessId(h, out pid);
+        H player = Z;
+        EnumWindows(delegate(H candidate, H unused) {
+            int other;
+            GetWindowThreadProcessId(candidate, out other);
+            if (other != pid || GetClassName(candidate, cls, cls.Capacity) == 0 ||
+                !names.Equals(cls.ToString(), playerClass))
+                return true;
+            player = candidate;
+            return false;
+        }, Z);
+        return player;
+    }
+
+    static void CloseTask(H h)
+    {
+        const int WM_COMMAND = 0x111, WINAMP_FILE_QUIT = 40001, WM_CLOSE = 0x10;
+        H player = WinampPlayer(h);
+        if (player != Z && PostMessage(player, WM_COMMAND, (H)WINAMP_FILE_QUIT, Z))
+            return;
+        PostMessage(h, WM_CLOSE, Z, Z);
+    }
+
     static ContextMenu TaskMenu(H h, string title, bool light, bool extended)
     {
         var background = Paint(light ? "#FAFAFA" : "#252525");
@@ -171,7 +207,7 @@ partial class Bar
         line.SetValue(HeightProperty, 1.0);
         menu.Items.Add(new Separator { Margin = new Thickness(10, 4, 10, 4),
                                        Template = new ControlTemplate(typeof(Separator)) { VisualTree = line } });
-        command(T("Close"), "\uE711", () => PostMessage(h, 16, Z, Z));
+        command(T("Close"), "\uE711", () => CloseTask(h));
         return menu;
     }
 }
